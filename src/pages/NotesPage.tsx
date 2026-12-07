@@ -3,6 +3,12 @@ import { Note, NoteFolder } from '../types';
 import { CustomSelect } from '../components/CustomSelect';
 import { DialogOptions } from '../components/AppDialogModal';
 import { showCautionToast } from '../utils/toast';
+import {
+  assignNoteToWidget,
+  getPinnedNoteWidgets,
+  pinNoteToHomeScreen,
+  type PinnedNoteWidgetInfo
+} from '../utils/widgetBridge';
 
 interface NotesPageProps {
   notes: Note[];
@@ -15,12 +21,11 @@ interface NotesPageProps {
   onSetMobileEditorOpen?: (open: boolean) => void;
   mobileInfoOpen?: boolean;
   onSetMobileInfoOpen?: (open: boolean) => void;
+  focusedNoteId?: string | null;
+  onConsumeFocusedNoteId?: () => void;
 }
 
-const DEFAULT_FOLDERS: NoteFolder[] = [
-  { id: 'f_work', name: 'Work' },
-  { id: 'f_personal', name: 'Personal' }
-];
+const DEFAULT_FOLDERS: NoteFolder[] = [];
 
 interface ImageCropModalProps {
   imageSrc: string;
@@ -283,7 +288,9 @@ export function NotesPage({
   mobileEditorOpen,
   onSetMobileEditorOpen,
   mobileInfoOpen = false,
-  onSetMobileInfoOpen
+  onSetMobileInfoOpen,
+  focusedNoteId = null,
+  onConsumeFocusedNoteId
 }: NotesPageProps) {
   const [activeId, setActiveId] = useState<string>(notes[0]?.id || '');
   const [searchTerm, setSearchTerm] = useState('');
@@ -331,10 +338,39 @@ export function NotesPage({
   const [selectedFolderId, setSelectedFolderId] = useState<string>('all');
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
+  const [pinnedWidgets, setPinnedWidgets] = useState<PinnedNoteWidgetInfo[]>([]);
+  const [isPinningWidget, setIsPinningWidget] = useState(false);
+
+  const refreshPinnedWidgets = async () => {
+    const info = await getPinnedNoteWidgets();
+    setPinnedWidgets(info.widgets || []);
+  };
+
+  useEffect(() => {
+    if (!isMobile || !isEditorOpen) return;
+    void refreshPinnedWidgets();
+  }, [isMobile, isEditorOpen, activeId, mobileInfoOpen]);
 
   useEffect(() => {
     localStorage.setItem('daymark.noteFolders', JSON.stringify(folders));
+    window.dispatchEvent(new CustomEvent('daymark:note-folders-updated'));
   }, [folders]);
+
+  // Open specific note directly when launched from a pinned Home Screen Note Widget
+  useEffect(() => {
+    if (!focusedNoteId) return;
+    const target = notes.find((n) => n.id === focusedNoteId);
+    if (target) {
+      setActiveId(target.id);
+      if (target.folderId) {
+        setSelectedFolderId(target.folderId);
+      }
+      if (isMobile) {
+        setEditorOpen(true);
+      }
+      onConsumeFocusedNoteId?.();
+    }
+  }, [focusedNoteId, notes, isMobile]);
 
   const handleCreateFolder = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -1331,7 +1367,12 @@ export function NotesPage({
 
     const renderNoteGridCard = (n: Note) => {
       const folderName = folders.find((f) => f.id === n.folderId)?.name;
-      const cleanPreview = (n.content || '').replace(/<[^>]*>?/gm, '').trim();
+      const cleanPreview = (n.content || '')
+        .replace(/<br\s*\/?>|<\/div>|<\/p>|<\/li>/gi, ' ')
+        .replace(/<[^>]*>?/gm, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
       return (
         <button
           key={n.id}
@@ -1352,7 +1393,12 @@ export function NotesPage({
     };
 
     const renderTreeNoteRow = (n: Note) => {
-      const cleanPreview = (n.content || '').replace(/<[^>]*>?/gm, '').trim();
+      const cleanPreview = (n.content || '')
+        .replace(/<br\s*\/?>|<\/div>|<\/p>|<\/li>/gi, ' ')
+        .replace(/<[^>]*>?/gm, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
       return (
         <button
           key={n.id}
@@ -1374,13 +1420,72 @@ export function NotesPage({
     };
 
     const activeNoteVaultName = activeNote
-      ? folders.find((f) => f.id === activeNote.folderId)?.name || 'Unassigned'
-      : 'Unassigned';
+      ? folders.find((f) => f.id === activeNote.folderId)?.name || 'Notes'
+      : 'Notes';
+
+    const isNotePinnedToWidget = Boolean(
+      activeNote && pinnedWidgets.some((w) => w.noteId === activeNote.id)
+    );
+
+    const handlePinCurrentNoteWidget = async () => {
+      if (!activeNote || isPinningWidget) return;
+      saveCurrentContent();
+      setIsPinningWidget(true);
+      try {
+        const res = await pinNoteToHomeScreen(activeNote.id);
+        if (res.requested) {
+          showCautionToast('Confirm "Add" to pin this note to Home Screen', 'info');
+          window.setTimeout(() => {
+            void refreshPinnedWidgets();
+          }, 900);
+        } else {
+          showCautionToast('Use Home Screen -> Widgets -> Daymark Note to pin', 'info');
+        }
+      } finally {
+        setIsPinningWidget(false);
+      }
+    };
+
+    const handleAssignToExistingWidget = async (appWidgetId: number) => {
+      if (!activeNote) return;
+      saveCurrentContent();
+      const ok = await assignNoteToWidget(appWidgetId, activeNote.id);
+      if (ok) {
+        await refreshPinnedWidgets();
+        showCautionToast('Home widget updated to show this note', 'success');
+      } else {
+        showCautionToast('Could not update widget', 'error');
+      }
+    };
 
     return (
       <section className="page notes-page mobile-notes-obsidian">
         {isEditorOpen && activeNote ? (
           <div className="obs-fullscreen-editor">
+            {/* Compact Vault + Pin-to-Widget Strip */}
+            <div className="obs-editor-meta-bar">
+              <span className="obs-editor-vault-pill">{activeNoteVaultName}</span>
+              <button
+                type="button"
+                className={`obs-pin-widget-btn ${isNotePinnedToWidget ? 'pinned' : ''}`}
+                onClick={handlePinCurrentNoteWidget}
+                disabled={isPinningWidget}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                  <line x1="8" y1="9" x2="16" y2="9" />
+                  <line x1="8" y1="13" x2="13" y2="13" />
+                </svg>
+                <span>
+                  {isPinningWidget
+                    ? 'Pinning...'
+                    : isNotePinnedToWidget
+                    ? 'On Home Widget ✓'
+                    : 'Add to Home Widget'}
+                </span>
+              </button>
+            </div>
+
             {/* Borderless Full-Screen Title */}
             <input
               type="text"
@@ -1724,6 +1829,41 @@ export function NotesPage({
                     </div>
                   </div>
 
+                  {/* Direct Home Screen Widget Assignment Controls */}
+                  <div className="obs-widget-assign-box">
+                    <div className="obs-widget-assign-head">
+                      <span>Home Screen Widget</span>
+                      <button
+                        type="button"
+                        className="obs-widget-mini-btn accent"
+                        onClick={handlePinCurrentNoteWidget}
+                        disabled={isPinningWidget}
+                      >
+                        + Pin New Widget
+                      </button>
+                    </div>
+                    {pinnedWidgets.length > 0 && (
+                      <div className="obs-widget-slots-list">
+                        {pinnedWidgets.map((w, idx) => {
+                          const isSame = w.noteId === activeNote.id;
+                          return (
+                            <div key={w.appWidgetId} className="obs-widget-slot-row">
+                              <span>Note Widget #{idx + 1}</span>
+                              <button
+                                type="button"
+                                className={`obs-widget-mini-btn ${isSame ? 'active' : ''}`}
+                                onClick={() => void handleAssignToExistingWidget(w.appWidgetId)}
+                                disabled={isSame}
+                              >
+                                {isSame ? 'Showing This Note ✓' : 'Show This Note'}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="obs-modal-actions">
                     <button
                       type="button"
@@ -1828,7 +1968,7 @@ export function NotesPage({
             </div>
 
             {/* Single-Row Scrollable Vault Filter Strip */}
-            <div className="obs-folder-strip" role="tablist" aria-label="Note vaults">
+            <div className="obs-folder-strip" role="tablist" aria-label="Note vaults" data-tour="notes-folders">
               <button
                 type="button"
                 className={`obs-strip-chip ${selectedFolderId === 'all' ? 'active' : ''}`}
@@ -1861,6 +2001,7 @@ export function NotesPage({
             </div>
 
             {/* Vault Content: Collapsible Obsidian Vault Explorer OR Card Grid */}
+            <div data-tour="notes-list">
             {showTreeView ? (
               <div className="obs-tree-list">
                 {folders.length === 0 && unorganizedNotes.length === 0 ? (
@@ -1988,6 +2129,7 @@ export function NotesPage({
                 )}
               </div>
             )}
+            </div>
           </div>
         )}
 
@@ -2278,7 +2420,12 @@ export function NotesPage({
             ) : (
               filteredNotes.map((n) => {
                 const folderName = folders.find((f) => f.id === n.folderId)?.name;
-                const cleanPreview = (n.content || '').replace(/<[^>]*>?/gm, '');
+                const cleanPreview = (n.content || '')
+                  .replace(/<br\s*\/?>|<\/div>|<\/p>|<\/li>/gi, ' ')
+                  .replace(/<[^>]*>?/gm, '')
+                  .replace(/&nbsp;/gi, ' ')
+                  .replace(/\s+/g, ' ')
+                  .trim();
                 return (
                   <button
                     key={n.id}

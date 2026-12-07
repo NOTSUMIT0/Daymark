@@ -83,6 +83,22 @@
   text-overflow: ellipsis !important;
 }
 
+.app-shell.platform-mobile .topbar-mobile-today .header-title-container {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+.app-shell.platform-mobile .topbar-mobile-today .mobile-today-header-title {
+  margin: 0 !important;
+  font-family: var(--serif, 'Georgia', serif) !important;
+  font-size: clamp(23px, 6.2vw, 27px) !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--ink) !important;
+  text-align: left !important;
+}
+
 .app-shell.platform-mobile .header-actions-row {
   margin-left: 0 !important;
   flex: 0 0 auto !important;
@@ -3828,4 +3844,1073 @@
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--quiet);
+}
+
+/* ============================================================================
+   MOBILE REPORTS & ANALYTICS VIEW
+   ============================================================================ */
+
+.app-shell.platform-mobile .mobile-reports-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 2px 112px;
+}
+
+.app-shell.platform-mobile .mob-rep-period-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .mob-rep-period-btn {
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.app-shell.platform-mobile .mob-rep-period-btn.active {
+  background: var(--accent, #df7a5e);
+  color: #ffffff;
+}
+
+.app-shell.platform-mobile .mob-rep-scope-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 4px;
+}
+
+.app-shell.platform-mobile .mob-rep-scope-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-rep-scope-dates {
+  display: block;
+  font-size: 11.5px;
+  color: var(--quiet);
+  margin-top: 2px;
+}
+
+.app-shell.platform-mobile .mob-rep-rate-pill {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(62, 168, 114, 0.35);
+  background: rgba(62, 168, 114, 0.14);
+  color: #52c488;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-shell.platform-mobile .mob-rep-export-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-rep-export-btn {
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-rep-export-btn.primary {
+  background: var(--ink);
+  color: var(--canvas);
+  border-color: transparent;
+}
+
+.app-shell.platform-mobile .mob-rep-export-btn:disabled {
+  opacity: 0.6;
+}
+
+.app-shell.platform-mobile .mob-rep-saved-banner {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(62, 168, 114, 0.3);
+  background: rgba(62, 168, 114, 0.1);
+  color: var(--ink);
+  font-size: 11.5px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.app-shell.platform-mobile .mob-rep-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.app-shell.platform-mobile .mob-rep-kpi-card {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .mob-rep-kpi-card.alert {
+  border-color: rgba(224, 82, 82, 0.38);
+  background: rgba(224, 82, 82, 0.06);
+}
+
+.app-shell.platform-mobile .mob-rep-kpi-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-rep-kpi-val {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-family: var(--serif, Georgia, serif);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-rep-kpi-unit {
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-rep-kpi-sub {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-rep-card {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-shell.platform-mobile .mob-rep-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.app-shell.platform-mobile .mob-rep-card-title {
+  margin: 0;
+  font-family: var(--serif, Georgia, serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-rep-card-sub {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-rep-count-badge {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-rep-count-badge.danger {
+  border-color: rgba(224, 82, 82, 0.4);
+  background: rgba(224, 82, 82, 0.14);
+  color: #f06e6e;
+}
+
+.app-shell.platform-mobile .mob-rep-pie-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.app-shell.platform-mobile .mob-rep-pie-svg-box {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-rep-pie-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.app-shell.platform-mobile .mob-rep-pie-center strong {
+  font-family: var(--serif, Georgia, serif);
+  font-size: 20px;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-rep-pie-center span {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+  margin-top: 2px;
+}
+
+.app-shell.platform-mobile .mob-rep-pie-legend {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-rep-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.app-shell.platform-mobile .mob-rep-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-rep-legend-name {
+  flex: 1 1 auto;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .mob-rep-legend-val {
+  font-weight: 600;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-rep-legend-val small {
+  color: var(--quiet);
+  font-weight: 500;
+}
+
+.app-shell.platform-mobile .mob-rep-bar-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--quiet);
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-rep-bar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.app-shell.platform-mobile .mob-rep-bar-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.app-shell.platform-mobile .mob-rep-bar-chart {
+  width: 100%;
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .mob-rep-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-rep-task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.app-shell.platform-mobile .mob-rep-task-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-shell.platform-mobile .mob-rep-task-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .mob-rep-task-meta {
+  font-size: 11px;
+  color: var(--quiet);
+  text-transform: capitalize;
+}
+
+.app-shell.platform-mobile .mob-rep-tag {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.app-shell.platform-mobile .mob-rep-tag.missed {
+  background: rgba(224, 82, 82, 0.16);
+  color: #f06e6e;
+  border: 1px solid rgba(224, 82, 82, 0.35);
+}
+
+.app-shell.platform-mobile .mob-rep-tag.high {
+  background: rgba(223, 122, 94, 0.16);
+  color: #df7a5e;
+  border: 1px solid rgba(223, 122, 94, 0.35);
+}
+
+.app-shell.platform-mobile .mob-rep-roadmap-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.app-shell.platform-mobile .mob-rep-roadmap-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-rep-roadmap-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .mob-rep-roadmap-pct {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-rep-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line, rgba(255, 255, 255, 0.08));
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .mob-rep-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent, #df7a5e);
+  transition: width 0.25s ease;
+}
+
+.app-shell.platform-mobile .mob-rep-file-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-rep-file-stats > div {
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.app-shell.platform-mobile .mob-rep-file-stats span {
+  font-size: 10.5px;
+  color: var(--quiet);
+  text-transform: capitalize;
+}
+
+.app-shell.platform-mobile .mob-rep-file-stats strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-rep-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .mob-rep-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  font-size: 11.5px;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-rep-file-chip strong {
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-rep-empty {
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  text-align: center;
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+/* ============================================================================
+   MOBILE SETTINGS VIEW
+   ============================================================================ */
+
+.app-shell.platform-mobile .mobile-settings-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 2px 112px;
+}
+
+.app-shell.platform-mobile .mob-set-card {
+  padding: 15px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-shell.platform-mobile .mob-set-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.app-shell.platform-mobile .mob-set-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-set-title {
+  margin: 3px 0 0;
+  font-family: var(--serif, 'Georgia', serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-set-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-set-pill-status {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-set-pill-status.ok {
+  border-color: rgba(62, 168, 114, 0.35);
+  background: rgba(62, 168, 114, 0.14);
+  color: #52c488;
+}
+
+.app-shell.platform-mobile .mob-set-theme-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.app-shell.platform-mobile .mob-set-theme-opt {
+  height: 38px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-set-theme-opt.active {
+  background: var(--accent, #df7a5e);
+  color: #ffffff;
+}
+
+.app-shell.platform-mobile .mob-set-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.app-shell.platform-mobile .mob-set-stat-box {
+  padding: 9px 6px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-shell.platform-mobile .mob-set-stat-box span {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-set-stat-box strong {
+  font-family: var(--serif, 'Georgia', serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-set-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-set-actions-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-set-btn {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-set-btn.primary {
+  background: var(--ink);
+  color: var(--canvas);
+  border-color: transparent;
+}
+
+.app-shell.platform-mobile .mob-set-btn.danger {
+  border-color: rgba(224, 82, 82, 0.38);
+  background: rgba(224, 82, 82, 0.08);
+  color: #f06e6e;
+}
+
+.app-shell.platform-mobile .mob-set-btn:disabled {
+  opacity: 0.55;
+}
+
+.app-shell.platform-mobile .mob-set-saved-note {
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(62, 168, 114, 0.35);
+  background: rgba(62, 168, 114, 0.12);
+  color: var(--ink);
+  font-size: 11.5px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.app-shell.platform-mobile .mob-set-pref-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-set-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.app-shell.platform-mobile .mob-set-pref-row > div:first-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-shell.platform-mobile .mob-set-pref-row strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-set-pref-row small {
+  font-size: 11px;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-set-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 25px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-set-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.app-shell.platform-mobile .mob-set-toggle-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background-color 0.18s ease;
+}
+
+.app-shell.platform-mobile .mob-set-toggle-track::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.18s ease;
+}
+
+.app-shell.platform-mobile .mob-set-toggle input:checked + .mob-set-toggle-track {
+  background: var(--accent, #df7a5e);
+}
+
+.app-shell.platform-mobile .mob-set-toggle input:checked + .mob-set-toggle-track::after {
+  transform: translateX(19px);
+}
+
+.app-shell.platform-mobile .mob-set-toggle input:disabled + .mob-set-toggle-track {
+  opacity: 0.45;
+}
+
+.app-shell.platform-mobile .mob-set-mini-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-set-mini-seg button {
+  height: 26px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--quiet);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-set-mini-seg button.active {
+  background: var(--accent, #df7a5e);
+  color: #ffffff;
+}
+
+.app-shell.platform-mobile .mob-set-mini-seg button:disabled {
+  opacity: 0.45;
+}
+
+/* Mobile Note Editor - Pin & Assign Home Widget Bar */
+.app-shell.platform-mobile .obs-editor-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 6px;
+}
+
+.app-shell.platform-mobile .obs-editor-vault-pill {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--quiet);
+  max-width: 45%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .obs-pin-widget-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 122, 94, 0.42);
+  background: rgba(223, 122, 94, 0.14);
+  color: var(--accent, #df7a5e);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .obs-pin-widget-btn.pinned {
+  border-color: rgba(62, 168, 114, 0.42);
+  background: rgba(62, 168, 114, 0.14);
+  color: #52c488;
+}
+
+.app-shell.platform-mobile .obs-widget-assign-box {
+  margin-top: 12px;
+  padding: 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .obs-widget-assign-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .obs-widget-slots-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .obs-widget-slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .obs-widget-mini-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .obs-widget-mini-btn.accent {
+  border-color: transparent;
+  background: var(--accent, #df7a5e);
+  color: #ffffff;
+}
+
+.app-shell.platform-mobile .obs-widget-mini-btn.active {
+  border-color: rgba(62, 168, 114, 0.4);
+  background: rgba(62, 168, 114, 0.14);
+  color: #52c488;
+}
+
+/* ============================================================================
+   GUIDED INTERACTIVE APP TOUR (SPOTLIGHT + DOODLE ARROWS)
+   ============================================================================ */
+
+.tour-overlay-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: auto;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.tour-spotlight-svg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.app-shell.platform-mobile .mob-focus-title.placeholder {
+  color: var(--quiet);
+  opacity: 0.72;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.tour-spotlight-ring {
+  animation: tourRingPulse 2s ease-in-out infinite;
+}
+
+@keyframes tourRingPulse {
+  0%,
+  100% {
+    stroke-opacity: 0.95;
+  }
+  50% {
+    stroke-opacity: 0.5;
+  }
+}
+
+.tour-coachmark-card {
+  position: fixed;
+  z-index: 9995;
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background: #1b1814;
+  border: 1.5px solid #4d4235;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(223, 122, 94, 0.18);
+  color: #ede6dc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1), left 0.2s ease;
+}
+
+[data-theme='light'] .tour-coachmark-card {
+  background: #fbf8f3;
+  border-color: #d6cbbd;
+  color: #211d18;
+  box-shadow: 0 18px 44px rgba(20, 16, 12, 0.26);
+}
+
+.tour-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-step-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #df7a5e;
+}
+
+.tour-skip-btn {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #b4aba0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-theme='light'] .tour-skip-btn {
+  border-color: rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.05);
+  color: #5d554c;
+}
+
+.tour-card-title {
+  margin: 0;
+  font-family: var(--serif, 'Georgia', serif);
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tour-card-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.48;
+  color: #c2b9ad;
+}
+
+[data-theme='light'] .tour-card-desc {
+  color: #544d45;
+}
+
+.tour-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+[data-theme='light'] .tour-progress-track {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.tour-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #df7a5e, #e9a374);
+  transition: width 0.22s ease;
+}
+
+.tour-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.tour-step-dots {
+  font-size: 11px;
+  font-weight: 600;
+  color: #968d82;
+}
+
+.tour-nav-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.tour-nav-btn.secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #ede6dc;
+}
+
+[data-theme='light'] .tour-nav-btn.secondary {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #211d18;
+}
+
+.tour-nav-btn.secondary:disabled {
+  opacity: 0.35;
+}
+
+.tour-nav-btn.primary {
+  background: #df7a5e;
+  color: #ffffff;
 }

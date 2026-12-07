@@ -25,7 +25,8 @@ import {
 } from './utils/storage';
 
 import { daymarkDB } from './utils/indexedDB';
-import { computePayloadChecksum, validateBackupSchema } from './utils/security';
+import { computePayloadChecksum, logSecurityEvent, validateBackupSchema } from './utils/security';
+import { platformDownloadFile } from './platform/downloadBridge';
 import { generateId } from './utils/id';
 import {
   checkAndNotifyDueTasks,
@@ -37,6 +38,14 @@ import {
   requestNotificationPermission
 } from './utils/notificationService';
 import { showCautionToast } from './utils/toast';
+import { ensureLedgerBackfill, logLedgerEvent } from './utils/activityLedger';
+import {
+  syncWidgetsWithState,
+  consumePendingWidgetActions,
+  consumeInitialWidgetLaunchAction,
+  subscribeWidgetLaunchEvents,
+  type WidgetLaunchAction
+} from './utils/widgetBridge';
 import { usePlatformInfo } from './platform/detectPlatform';
 import { DesktopShell } from './desktop/DesktopShell';
 import { MobileShell } from './mobile/MobileShell';
@@ -51,6 +60,7 @@ import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { AppTour } from './components/AppTour';
 
 function App() {
   const platform = usePlatformInfo();
@@ -93,6 +103,9 @@ function App() {
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const [mobileNoteEditorOpen, setMobileNoteEditorOpen] = useState<boolean>(false);
   const [mobileNoteInfoOpen, setMobileNoteInfoOpen] = useState<boolean>(false);
+  const [focusedNoteId, setFocusedNoteId] = useState<string | null>(null);
+  const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
+  const launchedFromWidgetRef = useRef<boolean>(false);
   const [roadmaps, setRoadmaps] = useState<RoadmapMap[]>(getStoredRoadmaps);
   const [activeMapId, setActiveMapId] = useState<string>(roadmaps[0]?.id || 'launch');
   const [tasks, setTasks] = useState<Task[]>(getStoredTasks);
@@ -172,6 +185,7 @@ function App() {
   }, []);
 
   const isHydratedRef = useRef(false);
+  const [isStorageHydrated, setIsStorageHydrated] = useState(false);
 
   // Sync state to local storage only after initial IndexedDB hydration finishes
   // so large binary file payloads (PDF/XLSX/DOCX) in IndexedDB are never overwritten on boot.
@@ -213,60 +227,142 @@ function App() {
         if (payload.tasks && payload.tasks.length > 0) setTasks(payload.tasks);
         if (payload.notes && payload.notes.length > 0) setNotes(payload.notes);
         if (payload.files && payload.files.length > 0) setFiles(payload.files);
+
+        ensureLedgerBackfill(
+          payload.tasks && payload.tasks.length > 0 ? payload.tasks : tasks,
+          payload.files && payload.files.length > 0 ? payload.files : files,
+          payload.notes && payload.notes.length > 0 ? payload.notes : notes,
+          payload.roadmaps && payload.roadmaps.length > 0 ? payload.roadmaps : roadmaps
+        );
       } catch (err) {
         console.warn('IndexedDB initial hydration warning:', err);
       } finally {
         isHydratedRef.current = true;
+        setIsStorageHydrated(true);
       }
     }
     hydrateFromIndexedDB();
   }, []);
 
-  const handleImportBackup = async (file: File) => {
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        const text = e.target?.result as string;
-        const data = JSON.parse(text);
+  const handleImportBackup = async (file: File): Promise<boolean> => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const text = e.target?.result as string;
+          const data = JSON.parse(text);
 
-        const validation = validateBackupSchema(data);
-        if (!validation.isValid) {
+          const validation = validateBackupSchema(data);
+          if (!validation.isValid) {
+            showCustomDialog({
+              title: 'Backup Validation Failed',
+              message: `The selected JSON backup file is invalid: ${validation.error}`,
+              type: 'danger'
+            });
+            resolve(false);
+            return;
+          }
+
+          if (data.checksum && typeof data.checksum === 'string') {
+            const expected = await computePayloadChecksum({
+              roadmaps: data.roadmaps || [],
+              tasks: data.tasks || [],
+              notes: data.notes || [],
+              files: data.files || []
+            });
+            if (expected !== data.checksum) {
+              showCustomDialog({
+                title: 'Backup Integrity Mismatch',
+                message: 'The backup checksum did not match its contents. The file may have been altered or corrupted.',
+                type: 'danger'
+              });
+              resolve(false);
+              return;
+            }
+          }
+
+          const nextTasks = Array.isArray(data.tasks) ? data.tasks : tasks;
+          const nextRoadmaps = Array.isArray(data.roadmaps) && data.roadmaps.length > 0 ? data.roadmaps : roadmaps;
+          const nextNotes = Array.isArray(data.notes) ? data.notes : notes;
+          const nextFiles = Array.isArray(data.files) ? data.files : files;
+
+          if (Array.isArray(data.tasks)) setTasks(nextTasks);
+          if (Array.isArray(data.roadmaps)) {
+            setRoadmaps(nextRoadmaps);
+            if (nextRoadmaps[0]?.id) setActiveMapId(nextRoadmaps[0].id);
+          }
+          if (Array.isArray(data.notes)) setNotes(nextNotes);
+          if (Array.isArray(data.files)) setFiles(nextFiles);
+
+          // Restore optional workspace extras if present in backup snapshot
+          if (Array.isArray(data.mobileFileFolders)) {
+            localStorage.setItem('daymark.mobileFileFolders', JSON.stringify(data.mobileFileFolders));
+          }
+          if (Array.isArray(data.noteFolders)) {
+            localStorage.setItem('daymark.noteFolders', JSON.stringify(data.noteFolders));
+          }
+          if (Array.isArray(data.routinesList)) {
+            localStorage.setItem('daymark.routinesList', JSON.stringify(data.routinesList));
+          }
+          if (Array.isArray(data.activityLedger)) {
+            localStorage.setItem('daymark.activityLedger', JSON.stringify(data.activityLedger));
+          }
+          if (typeof data.todayFocus === 'string') {
+            setMainFocus(data.todayFocus);
+          }
+
+          await daymarkDB.importFullPayload({
+            roadmaps: nextRoadmaps,
+            tasks: nextTasks,
+            notes: nextNotes,
+            files: nextFiles
+          });
+          logSecurityEvent('Backup Restored', `Restored ${nextTasks.length} tasks, ${nextNotes.length} notes, ${nextRoadmaps.length} roadmaps, ${nextFiles.length} files.`);
+
+          if (platform.isMobileUI) {
+            showCautionToast('Backup restored successfully', 'success');
+          } else {
+            showCustomDialog({
+              title: 'Import Successful',
+              message: 'Backup data has been verified and restored into your local IndexedDB storage.',
+              type: 'success'
+            });
+          }
+          resolve(true);
+        } catch (err) {
+          console.error('Import error:', err);
           showCustomDialog({
-            title: 'Backup Validation Failed',
-            message: `The selected JSON backup file is invalid: ${validation.error}`,
+            title: 'Corrupted Backup File',
+            message: 'The selected backup file is corrupted or not a valid JSON structure.',
             type: 'danger'
           });
-          return;
+          resolve(false);
         }
-
-        if (data.tasks && Array.isArray(data.tasks)) setTasks(data.tasks);
-        if (data.roadmaps && Array.isArray(data.roadmaps)) setRoadmaps(data.roadmaps);
-        if (data.notes && Array.isArray(data.notes)) setNotes(data.notes);
-        if (data.files && Array.isArray(data.files)) setFiles(data.files);
-
-        await daymarkDB.importFullPayload(data);
-        showCustomDialog({
-          title: 'Import Successful',
-          message: 'Backup data has been verified and restored into your local IndexedDB storage.',
-          type: 'success'
-        });
-      } catch (err) {
-        console.error('Import error:', err);
-        showCustomDialog({
-          title: 'Corrupted Backup File',
-          message: 'The selected backup file is corrupted or not a valid JSON structure.',
-          type: 'danger'
-        });
-      }
-    };
-    reader.readAsText(file);
+      };
+      reader.onerror = () => {
+        showCautionToast('Could not read the selected file', 'error');
+        resolve(false);
+      };
+      reader.readAsText(file);
+    });
   };
 
 
   // Roadmap actions
   const handleUpdateMap = (updatedFields: Partial<RoadmapMap>) => {
     setRoadmaps((prev) =>
-      prev.map((m) => (m.id === activeMapId ? { ...m, ...updatedFields } : m))
+      prev.map((m) => {
+        if (m.id !== activeMapId) return m;
+        if (updatedFields.nodes) {
+          updatedFields.nodes.forEach((nextNode) => {
+            const oldNode = m.nodes.find((on) => on.id === nextNode.id);
+            if (nextNode.state === 'complete' && oldNode?.state !== 'complete') {
+              logLedgerEvent('roadmap_node_completed', nextNode.id, nextNode.title, m.title);
+            }
+          });
+        }
+        return { ...m, ...updatedFields };
+      })
     );
   };
 
@@ -299,20 +395,36 @@ function App() {
       id: generateId(),
       createdAt: new Date().toISOString()
     };
+    logLedgerEvent('task_added', task.id, task.title, task.priority);
+    if ((task.status || '').toLowerCase() === 'complete') {
+      logLedgerEvent('task_completed', task.id, task.title, task.priority);
+    }
     setTasks((prev) => [task, ...prev]);
   };
 
   const handleUpdateTaskStatus = (taskId: string, newStatus: NodeStatus) => {
+    const existing = tasks.find((t) => t.id === taskId);
+    if (existing && newStatus === 'complete' && existing.status !== 'complete') {
+      logLedgerEvent('task_completed', existing.id, existing.title, existing.priority);
+    }
     setTasks((prev) =>
       prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t))
     );
   };
 
   const handleUpdateTask = (updatedTask: Task) => {
+    const existing = tasks.find((t) => t.id === updatedTask.id);
+    if (updatedTask.status === 'complete' && existing?.status !== 'complete') {
+      logLedgerEvent('task_completed', updatedTask.id, updatedTask.title, updatedTask.priority);
+    }
     setTasks((prev) => prev.map((t) => (t.id === updatedTask.id ? updatedTask : t)));
   };
 
   const handleDeleteTask = (taskId: string) => {
+    const existing = tasks.find((t) => t.id === taskId);
+    if (existing) {
+      logLedgerEvent('task_deleted', existing.id, existing.title, existing.status);
+    }
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
   };
 
@@ -358,6 +470,7 @@ function App() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
+    logLedgerEvent('note_created', newNote.id, newNote.title);
     setNotes((prev) => [newNote, ...prev]);
     return newNote;
   };
@@ -373,6 +486,7 @@ function App() {
       id: generateId(),
       uploadedAt: new Date().toISOString().split('T')[0]
     };
+    logLedgerEvent('file_uploaded', file.id, file.name, file.extension || file.type);
     setFiles((prev) => [file, ...prev]);
   };
 
@@ -381,23 +495,58 @@ function App() {
   };
 
   const handleDeleteFile = (id: string) => {
+    const existing = files.find((f) => f.id === id);
+    if (existing) {
+      logLedgerEvent('file_deleted', existing.id, existing.name);
+    }
     setFiles((prev) => prev.filter((f) => f.id !== id));
   };
 
   // Backup and Export with Integrity Checksum
   const handleExportBackup = async () => {
-    const payload = {
+    const dbPayload = await daymarkDB.exportFullPayload().catch(() => null);
+    const fullFiles = dbPayload?.files?.length === files.length && dbPayload.files.length > 0 ? dbPayload.files : files;
+    const basePayload = {
       roadmaps,
       tasks,
       notes,
-      files,
+      files: fullFiles,
       exportedAt: new Date().toISOString()
     };
-    const checksum = await computePayloadChecksum(payload);
-    const fullBackup = { ...payload, checksum };
+    const checksum = await computePayloadChecksum(basePayload);
+
+    const safeReadArray = (key: string) => {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+
+    const fullBackup = {
+      ...basePayload,
+      checksum,
+      todayFocus: mainFocus,
+      mobileFileFolders: safeReadArray('daymark.mobileFileFolders'),
+      noteFolders: safeReadArray('daymark.noteFolders'),
+      routinesList: safeReadArray('daymark.routinesList'),
+      activityLedger: safeReadArray('daymark.activityLedger')
+    };
 
     const jsonStr = JSON.stringify(fullBackup, null, 2);
     const filename = `Daymark_Backup_${new Date().toISOString().split('T')[0]}.json`;
+
+    if (platform.isMobileUI) {
+      const res = await platformDownloadFile(filename, jsonStr, 'application/json');
+      if (res.success) {
+        logSecurityEvent('Backup Exported', `Full JSON snapshot saved (${filename})`);
+        showCautionToast(`Backup saved: ${res.savedPath || filename}`, 'success');
+      } else {
+        showCautionToast(res.error || 'Backup export failed', 'error');
+      }
+      return res;
+    }
 
     setGlobalExportModal({
       isOpen: true,
@@ -406,9 +555,10 @@ function App() {
       content: jsonStr,
       mimeType: 'application/json'
     });
+    return { success: true, filename };
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     const headers = ['ID', 'Title', 'Priority', 'Status', 'Category', 'Due Date', 'Created At'];
     const rows = tasks.map((t) => [
       `"${t.id}"`,
@@ -423,6 +573,17 @@ function App() {
     const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const filename = `Daymark_Tasks_${new Date().toISOString().split('T')[0]}.csv`;
 
+    if (platform.isMobileUI) {
+      const res = await platformDownloadFile(filename, '\uFEFF' + csvContent, 'text/csv');
+      if (res.success) {
+        logSecurityEvent('CSV Exported', `Tasks CSV saved (${filename})`);
+        showCautionToast(`Tasks CSV saved: ${res.savedPath || filename}`, 'success');
+      } else {
+        showCautionToast(res.error || 'CSV export failed', 'error');
+      }
+      return res;
+    }
+
     setGlobalExportModal({
       isOpen: true,
       title: 'Export Tasks CSV Spreadsheet',
@@ -430,9 +591,15 @@ function App() {
       content: csvContent,
       mimeType: 'text/csv'
     });
+    return { success: true, filename };
   };
 
-  const handleExportText = () => {
+  const handleExportText = async () => {
+    if (platform.isMobileUI && notes.length === 0) {
+      showCautionToast('No notes available to export', 'info');
+      return { success: false, error: 'No notes to export' };
+    }
+
     const content = notes
       .map(
         (n) =>
@@ -442,6 +609,17 @@ function App() {
 
     const filename = `Daymark_Notes_${new Date().toISOString().split('T')[0]}.txt`;
 
+    if (platform.isMobileUI) {
+      const res = await platformDownloadFile(filename, content, 'text/plain');
+      if (res.success) {
+        logSecurityEvent('Notes Exported', `Notes TXT saved (${filename})`);
+        showCautionToast(`Notes TXT saved: ${res.savedPath || filename}`, 'success');
+      } else {
+        showCautionToast(res.error || 'Notes export failed', 'error');
+      }
+      return res;
+    }
+
     setGlobalExportModal({
       isOpen: true,
       title: 'Export Notes Text Summary',
@@ -449,12 +627,13 @@ function App() {
       content,
       mimeType: 'text/plain'
     });
+    return { success: true, filename };
   };
 
   const handleResetData = () => {
     showCustomDialog({
       title: 'Purge Local Storage',
-      message: 'Are you sure you want to reset all local workspace records? This action will permanently erase your offline tasks, notes, roadmaps, and files.',
+      message: 'Are you sure you want to reset all local records? This permanently erases your offline tasks, notes, roadmaps, folders, routines, and uploaded files.',
       type: 'danger',
       confirmLabel: 'Purge Storage',
       cancelLabel: 'Keep Data',
@@ -464,8 +643,33 @@ function App() {
         } catch (err) {
           console.warn('Error clearing IndexedDB:', err);
         }
+        const savedTheme = localStorage.getItem('daymark.theme') || 'dark';
+        const savedTourDone = localStorage.getItem('daymark.tourCompleted');
         localStorage.clear();
-        window.location.reload();
+        localStorage.setItem('daymark.theme', savedTheme);
+        if (savedTourDone) localStorage.setItem('daymark.tourCompleted', savedTourDone);
+        localStorage.setItem('daymark.tasks', '[]');
+        localStorage.setItem('daymark.notes', '[]');
+        localStorage.setItem('daymark.files', '[]');
+        localStorage.setItem('daymark.mobileFileFolders', '[]');
+        localStorage.setItem('daymark.noteFolders', '[]');
+        localStorage.setItem('daymark.routinesList', '[]');
+        localStorage.setItem('daymark.activityLedger', '[]');
+        localStorage.setItem('daymark.roadmaps', '[]');
+
+        if (platform.isMobileUI) {
+          setTasks([]);
+          setNotes([]);
+          setFiles([]);
+          setRoadmaps([]);
+          setActiveMapId('');
+          setMainFocus('');
+          setFocusDone(false);
+          logSecurityEvent('Local Storage Purged', 'All tasks, notes, files, folders, and ledger history erased.', 'warn');
+          showCautionToast('All local storage purged', 'success');
+        } else {
+          window.location.reload();
+        }
       }
     });
   };
@@ -499,7 +703,7 @@ function App() {
 
   // Daily Main Focus & Global Timer State
   const [mainFocus, setMainFocus] = useState(() => {
-    return localStorage.getItem('daymark.todayFocus') || 'Complete primary deliverable & unblock roadmap node';
+    return localStorage.getItem('daymark.todayFocus') || '';
   });
   const [focusDone, setFocusDone] = useState(() => {
     return localStorage.getItem('daymark.todayFocusDone') === 'true';
@@ -708,6 +912,145 @@ function App() {
     unlockFocusAudio();
     setIsTimerActive(action);
   };
+
+  // Sync Tasks, Notes, Folders, and Focus Timer to Android Home Screen Widgets
+  const tasksRef = useRef(tasks);
+  tasksRef.current = tasks;
+
+  const applyPendingWidgetChanges = async () => {
+    const pending = await consumePendingWidgetActions();
+    if (!pending) return;
+
+    if (pending.completedTaskIds && pending.completedTaskIds.length > 0) {
+      const doneSet = new Set(pending.completedTaskIds);
+      doneSet.forEach((tid) => {
+        const match = tasksRef.current.find((t) => t.id === tid);
+        if (match && match.status !== 'complete') {
+          logLedgerEvent('task_completed', match.id, match.title, match.priority);
+        }
+      });
+      setTasks((prev) =>
+        prev.map((t) => (doneSet.has(t.id) ? { ...t, status: 'complete' as NodeStatus } : t))
+      );
+    }
+
+    if (pending.newNotes && pending.newNotes.length > 0) {
+      const toRichHtml = (raw: string) => {
+        if (!raw) return '';
+        if (/<[a-z][\s\S]*>/i.test(raw)) return raw;
+        return raw
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/\r?\n/g, '<br>');
+      };
+      const createdList: Note[] = pending.newNotes.map((wn) => {
+        const stamp = wn.updatedAt || new Date().toISOString();
+        return {
+          id: wn.id,
+          title: wn.title || 'Quick Widget Note',
+          content: toRichHtml(wn.content || ''),
+          folderId: wn.folderId || undefined,
+          createdAt: stamp,
+          updatedAt: stamp
+        };
+      });
+      setNotes((prev) => {
+        const existingIds = new Set(prev.map((n) => n.id));
+        const toPrepend = createdList.filter((n) => !existingIds.has(n.id));
+        return toPrepend.length > 0 ? [...toPrepend, ...prev] : prev;
+      });
+      createdList.forEach((n) => logLedgerEvent('note_created', n.id, n.title));
+    }
+
+    if (pending.focusChanged) {
+      const nextRunning = Boolean(pending.focusIsRunning);
+      const nextEnd = nextRunning && pending.focusEndTimeMs ? pending.focusEndTimeMs : null;
+      focusEndTimeMsRef.current = nextEnd;
+      if (nextEnd) {
+        localStorage.setItem('daymark.focusEndTimeMs', String(nextEnd));
+      } else {
+        localStorage.removeItem('daymark.focusEndTimeMs');
+      }
+      if (typeof pending.focusRemainingSeconds === 'number') {
+        setTimerSeconds(pending.focusRemainingSeconds);
+      }
+      setIsTimerActive(nextRunning);
+      if (typeof pending.focusDone === 'boolean') {
+        setFocusDone(pending.focusDone);
+      }
+    }
+  };
+
+  const handleWidgetLaunchAction = async (action: WidgetLaunchAction | null) => {
+    if (!action) return;
+    launchedFromWidgetRef.current = true;
+    setIsTourOpen(false);
+    await applyPendingWidgetChanges();
+    if (action.route === 'note' && action.noteId) {
+      setFocusedNoteId(action.noteId);
+      setActivePage('Notes');
+    } else if (action.route === 'tasks') {
+      setActivePage('Tasks');
+      if (action.openAdd) {
+        window.setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('daymark:mobile-fab-add', { detail: { page: 'Tasks' } }));
+        }, 120);
+      }
+    } else if (action.route === 'today') {
+      setActivePage('Today');
+    }
+  };
+
+  useEffect(() => {
+    void (async () => {
+      await applyPendingWidgetChanges();
+      const initialAction = await consumeInitialWidgetLaunchAction();
+      if (initialAction) {
+        await handleWidgetLaunchAction(initialAction);
+      }
+    })();
+
+    let unsubscribe: (() => void) | null = null;
+    void subscribeWidgetLaunchEvents((action) => {
+      void handleWidgetLaunchAction(action);
+    }).then((fn) => {
+      unsubscribe = fn;
+    });
+
+    const handleResumeSync = () => {
+      if (document.visibilityState === 'visible') {
+        void applyPendingWidgetChanges();
+      }
+    };
+    document.addEventListener('visibilitychange', handleResumeSync);
+    window.addEventListener('focus', handleResumeSync);
+
+    return () => {
+      unsubscribe?.();
+      document.removeEventListener('visibilitychange', handleResumeSync);
+      window.removeEventListener('focus', handleResumeSync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isHydratedRef.current) return;
+    const syncNow = () => {
+      void syncWidgetsWithState({
+        tasks,
+        notes,
+        focusTitle: mainFocus,
+        focusTotalMinutes: customMinutes,
+        focusRemainingSeconds: timerSeconds,
+        focusIsRunning: isTimerActive,
+        focusEndTimeMs: focusEndTimeMsRef.current,
+        focusDone
+      });
+    };
+    syncNow();
+    window.addEventListener('daymark:note-folders-updated', syncNow);
+    return () => window.removeEventListener('daymark:note-folders-updated', syncNow);
+  }, [isStorageHydrated, tasks, notes, mainFocus, customMinutes, isTimerActive, focusDone, isTimerActive ? 0 : timerSeconds]);
 
 
   const formatTimer = (sec: number) => {
@@ -967,6 +1310,8 @@ function App() {
             onSetMobileEditorOpen={setMobileNoteEditorOpen}
             mobileInfoOpen={mobileNoteInfoOpen}
             onSetMobileInfoOpen={setMobileNoteInfoOpen}
+            focusedNoteId={focusedNoteId}
+            onConsumeFocusedNoteId={() => setFocusedNoteId(null)}
           />
         );
       case 'Files':
@@ -987,6 +1332,7 @@ function App() {
             roadmaps={roadmaps}
             notes={notes}
             files={files}
+            isMobile={platform.isMobileUI}
           />
         );
       case 'Settings':
@@ -1007,6 +1353,15 @@ function App() {
             roadmapsCount={roadmaps.length}
             notesCount={notes.length}
             filesCount={files.length}
+            files={files}
+            isMobile={platform.isMobileUI}
+            onReplayTour={() => {
+              setMobileNoteEditorOpen(false);
+              setMobileNoteInfoOpen(false);
+              setIsSearchOpen(false);
+              setActivePage('Today');
+              setIsTourOpen(true);
+            }}
           />
         );
       default:
@@ -1018,47 +1373,78 @@ function App() {
   const closeExportModal = () => setGlobalExportModal((prev) => ({ ...prev, isOpen: false }));
 
   if (platform.isMobileUI) {
+    const handleCompleteMobileSplash = () => {
+      setShowSplash(false);
+      if (!launchedFromWidgetRef.current && !localStorage.getItem('daymark.tourCompleted')) {
+        // Mark immediately on first launch so even app termination won't repeat the auto-tour
+        localStorage.setItem('daymark.tourCompleted', 'true');
+        window.setTimeout(() => {
+          if (!launchedFromWidgetRef.current) {
+            setActivePage('Today');
+            setIsTourOpen(true);
+          }
+        }, 250);
+      }
+    };
+
+    const handleCloseTour = () => {
+      localStorage.setItem('daymark.tourCompleted', 'true');
+      setIsTourOpen(false);
+    };
+
     return (
-      <MobileShell
-        showSplash={showSplash}
-        onCompleteSplash={() => setShowSplash(false)}
-        activePage={activePage}
-        onSelectPage={setActivePage}
-        workspaceName={workspaceName}
-        tasks={tasks}
-        notes={notes}
-        roadmaps={roadmaps}
-        files={files}
-        headerAction={headerAction}
-        isSearchOpen={isSearchOpen}
-        setIsSearchOpen={setIsSearchOpen}
-        renderPage={renderPage}
-        legalModal={legalModal}
-        setLegalModal={setLegalModal}
-        dialogState={dialogState}
-        closeDialog={closeDialog}
-        globalExportModal={globalExportModal}
-        closeExportModal={closeExportModal}
-        screenTier={platform.screenTier}
-        isNoteEditorOpen={mobileNoteEditorOpen}
-        hasMobileBackOverride={activePage === 'Notes' && mobileNoteEditorOpen}
-        onHeaderBack={
-          activePage === 'Notes' && mobileNoteEditorOpen
-            ? () => {
-                setMobileNoteInfoOpen(false);
-                setMobileNoteEditorOpen(false);
-              }
-            : undefined
-        }
-        mobileInfoButton={
-          activePage === 'Notes' && mobileNoteEditorOpen
-            ? {
-                onClick: () => setMobileNoteInfoOpen((prev) => !prev),
-                active: mobileNoteInfoOpen
-              }
-            : null
-        }
-      />
+      <>
+        <MobileShell
+          showSplash={showSplash}
+          onCompleteSplash={handleCompleteMobileSplash}
+          activePage={activePage}
+          onSelectPage={setActivePage}
+          workspaceName={workspaceName}
+          tasks={tasks}
+          notes={notes}
+          roadmaps={roadmaps}
+          files={files}
+          headerAction={headerAction}
+          isSearchOpen={isSearchOpen}
+          setIsSearchOpen={setIsSearchOpen}
+          renderPage={renderPage}
+          legalModal={legalModal}
+          setLegalModal={setLegalModal}
+          dialogState={dialogState}
+          closeDialog={closeDialog}
+          globalExportModal={globalExportModal}
+          closeExportModal={closeExportModal}
+          screenTier={platform.screenTier}
+          isNoteEditorOpen={mobileNoteEditorOpen}
+          hasMobileBackOverride={activePage === 'Notes' && mobileNoteEditorOpen}
+          onHeaderBack={
+            activePage === 'Notes' && mobileNoteEditorOpen
+              ? () => {
+                  setMobileNoteInfoOpen(false);
+                  setMobileNoteEditorOpen(false);
+                }
+              : undefined
+          }
+          mobileInfoButton={
+            activePage === 'Notes' && mobileNoteEditorOpen
+              ? {
+                  onClick: () => setMobileNoteInfoOpen((prev) => !prev),
+                  active: mobileNoteInfoOpen
+                }
+              : null
+          }
+        />
+        <AppTour
+          isOpen={isTourOpen}
+          activePage={activePage}
+          onNavigatePage={(p) => {
+            setMobileNoteEditorOpen(false);
+            setMobileNoteInfoOpen(false);
+            setActivePage(p);
+          }}
+          onClose={handleCloseTour}
+        />
+      </>
     );
   }
 

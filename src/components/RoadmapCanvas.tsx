@@ -1521,7 +1521,7 @@ export function RoadmapCanvas({
     return (
       <div className="mob-roadmap-view">
         {/* Clean Mobile Roadmap Switcher + Icon Actions */}
-        <div className="mob-roadmap-topbar">
+        <div className="mob-roadmap-topbar" data-tour="roadmap-topbar">
           <div className="custom-roadmap-dropdown mob-roadmap-switcher" ref={dropdownRef}>
             <button
               type="button"
@@ -1580,6 +1580,7 @@ export function RoadmapCanvas({
           <button
             type="button"
             className="mob-roadmap-action-btn"
+            data-tour="roadmap-export"
             onClick={openExportModal}
             aria-label="Export roadmap as image or PDF"
             title="Export Roadmap"
@@ -1638,7 +1639,7 @@ export function RoadmapCanvas({
         </section>
 
         {/* Full-Bleed Touch-First Interactive Canvas */}
-        <section className="mob-graph-shell">
+        <section className="mob-graph-shell" data-tour="roadmap-canvas">
           <div
             ref={canvasRef}
             className={`canvas mob-canvas ${isPanning ? 'panning' : ''}`}

@@ -348,7 +348,7 @@ export function TasksPage({
     return (
       <section className="page tasks-page mobile-tasks-view">
         {/* Compact 3-Column Bento Summary Strip */}
-        <div className="mob-tasks-bento">
+        <div className="mob-tasks-bento" data-tour="tasks-summary">
           <div className="mob-bento-stat">
             <span className="mob-bento-label">TOTAL</span>
             <strong>{tasks.length}</strong>
@@ -426,10 +426,14 @@ export function TasksPage({
         </div>
 
         {/* Borderless Task Feed */}
-        <div className="mob-tasks-feed">
+        <div className="mob-tasks-feed" data-tour="tasks-list">
           {filteredTasks.length === 0 ? (
             <div className="obs-empty-state">
-              <p>No tasks match the current filter.</p>
+              <p>
+                {tasks.length === 0
+                  ? 'No tasks yet. Tap + below to create your first task.'
+                  : 'No tasks match the current filter.'}
+              </p>
               {(statusFilter !== 'all' || categoryFilter !== 'all' || searchTerm) && (
                 <button
                   type="button"

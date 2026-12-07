@@ -55,9 +55,14 @@ export function Header({
 
   const isTodayPage = page.toLowerCase() === 'today';
   const showBackBtn = !isTodayPage || hasMobileBackOverride;
+  const isTodayRootMobile = minimalMobileHeader && isTodayPage && !hasMobileBackOverride;
 
   return (
-    <header className={`topbar ${minimalMobileHeader ? 'topbar-mobile-minimal' : ''}`}>
+    <header
+      className={`topbar ${minimalMobileHeader ? 'topbar-mobile-minimal' : ''} ${
+        isTodayRootMobile ? 'topbar-mobile-today' : ''
+      }`}
+    >
       <div className="header-title-container">
         {showBackBtn && (
           <button
@@ -72,6 +77,9 @@ export function Header({
             </svg>
           </button>
         )}
+        {isTodayRootMobile && (
+          <h1 className="mobile-today-header-title">{page}</h1>
+        )}
         {!minimalMobileHeader && (
           <div className="header-text-group">
             <p className="eyebrow">DAYMARK — {page.toUpperCase()}</p>
@@ -80,7 +88,7 @@ export function Header({
         )}
       </div>
 
-      {minimalMobileHeader && (
+      {minimalMobileHeader && !isTodayRootMobile && (
         <div className="mobile-header-center-title" aria-live="polite">
           <span>{page}</span>
         </div>

@@ -43,10 +43,41 @@ export function RoadmapsPage({
   if (!currentMap) {
     return (
       <section className={`page ${isMobile ? 'roadmaps-page roadmaps-page--mobile' : ''}`}>
-        <p>No roadmaps created yet.</p>
-        <button className="primary-button" onClick={() => onCreateMap()}>
-          Create First Roadmap
-        </button>
+        <div
+          className="mob-roadmap-topbar"
+          data-tour="roadmap-topbar"
+          style={{ marginBottom: '12px' }}
+        >
+          <span className="eyebrow">ROADMAP BLUEPRINTS</span>
+          <button type="button" className="primary-button" onClick={() => onCreateMap()}>
+            + New Roadmap
+          </button>
+        </div>
+        <div
+          className="mob-empty-card"
+          data-tour="roadmap-canvas"
+          style={{
+            padding: '28px 18px',
+            borderRadius: '18px',
+            border: '1px solid var(--line)',
+            background: 'var(--paper)',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '10px'
+          }}
+        >
+          <h3 style={{ margin: 0, fontFamily: 'var(--serif, Georgia, serif)', fontSize: '18px' }}>
+            Build Your First Roadmap
+          </h3>
+          <p style={{ margin: 0, fontSize: '13px', color: 'var(--quiet)', lineHeight: 1.45, maxWidth: '280px' }}>
+            Create visual milestone diagrams, connect nodes with 8 edge ports, set progress statuses, and export high-res PNG or PDF.
+          </p>
+          <button type="button" className="primary-button" onClick={() => onCreateMap()}>
+            + Create First Roadmap
+          </button>
+        </div>
       </section>
     );
   }

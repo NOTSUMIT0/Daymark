@@ -54,12 +54,7 @@ export interface RoutineItem {
   category: string;
 }
 
-const DEFAULT_ROUTINES: RoutineItem[] = [
-  { id: 'r1', label: 'Morning Prep: Triaging priorities & clear calendar', category: 'Morning' },
-  { id: 'r2', label: 'Deep Work Sprint: 90-min uninterrupted execution block', category: 'Focus' },
-  { id: 'r3', label: 'Midday Sync: Review roadmap milestones & unblock team', category: 'Review' },
-  { id: 'r4', label: 'EOD Log: Update daily work log & stage tomorrow’s deck', category: 'Shutdown' }
-];
+const DEFAULT_ROUTINES: RoutineItem[] = [];
 
 export function TodayPage({
   tasks,
@@ -321,7 +316,7 @@ export function TodayPage({
         </div>
 
         {/* Daily Main Focus + Background Notification Timer */}
-        <section className="mob-today-card mob-focus-card">
+        <section className="mob-today-card mob-focus-card" data-tour="today-focus">
           <div className="mob-focus-head">
             <button
               type="button"
@@ -386,10 +381,10 @@ export function TodayPage({
             </div>
           ) : (
             <h3
-              className={`mob-focus-title ${focusDone ? 'completed' : ''}`}
+              className={`mob-focus-title ${focusDone ? 'completed' : ''} ${!mainFocus ? 'placeholder' : ''}`}
               onClick={() => setIsEditingFocus(true)}
             >
-              {mainFocus}
+              {mainFocus || 'Tap here to set today’s #1 focus objective...'}
             </h3>
           )}
 
@@ -499,7 +494,7 @@ export function TodayPage({
         </section>
 
         {/* Up Next Today — Strictly Pending & In Progress Queue */}
-        <section className="mob-today-card mob-today-agenda">
+        <section className="mob-today-card mob-today-agenda" data-tour="today-queue">
           <div className="mob-section-head">
             <div>
               <p className="eyebrow">UP NEXT TODAY</p>
@@ -608,7 +603,7 @@ export function TodayPage({
         </section>
 
         {/* Daily Routine Checkpoints (Redesigned Clean Checklist) */}
-        <section className="mob-today-card mob-routines-card">
+        <section className="mob-today-card mob-routines-card" data-tour="today-routines">
           <div className="mob-section-head">
             <div>
               <p className="eyebrow">DAILY RITUALS</p>

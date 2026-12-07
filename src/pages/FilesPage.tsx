@@ -444,7 +444,7 @@ export function FilesPage({
         </div>
 
         {/* Wrapped Folder Pills Strip + Add Folder Icon Button */}
-        <div className="mob-files-folder-bar">
+        <div className="mob-files-folder-bar" data-tour="files-folders">
           <div className="mob-files-folder-strip">
             <button
               type="button"
@@ -549,6 +549,7 @@ export function FilesPage({
         </div>
 
         {/* File Feed */}
+        <div data-tour="files-list">
         {sortedFiles.length === 0 ? (
           <div className="mob-files-empty">
             <div className="mob-files-empty-icon">
@@ -682,6 +683,7 @@ export function FilesPage({
             })}
           </div>
         )}
+        </div>
 
         {/* Create New Folder Modal */}
         {isCreatingCategory && (

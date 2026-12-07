@@ -144,6 +144,7 @@ export function MobileShell({
         <button
           type="button"
           className="obs-fab-new-note"
+          data-tour="fab-add"
           onClick={() =>
             window.dispatchEvent(
               new CustomEvent('daymark:mobile-fab-add', { detail: { page: activePage } })

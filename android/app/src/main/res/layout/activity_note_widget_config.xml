@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/widget_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:letterSpacing="0.08"
+        android:text="DAYMARK NOTE WIDGET"
+        android:textColor="@color/widget_accent"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="serif"
+        android:text="Pin a Note to Home Screen"
+        android:textColor="@color/widget_ink"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="14dp"
+        android:text="Choose an existing note by folder or write a new quick note to pin on your home screen."
+        android:textColor="@color/widget_quiet"
+        android:textSize="13sp" />
+
+    <!-- Mode Switch: Pick Existing vs Create New -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/widget_bg_card"
+        android:orientation="horizontal"
+        android:padding="4dp">
+
+        <Button
+            android:id="@+id/config_tab_pick"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_btn_primary"
+            android:text="Choose Existing Note"
+            android:textAllCaps="false"
+            android:textColor="@color/widget_white"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/config_tab_create"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_btn_subtle"
+            android:text="+ Write New Note"
+            android:textAllCaps="false"
+            android:textColor="@color/widget_quiet"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Mode 1: Pick Existing Note -->
+    <LinearLayout
+        android:id="@+id/config_panel_pick"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="FILTER BY FOLDER"
+            android:textColor="@color/widget_quiet"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/config_folder_chips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/config_notes_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- Mode 2: Write New Note -->
+    <ScrollView
+        android:id="@+id/config_panel_create"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="FOLDER"
+                android:textColor="@color/widget_quiet"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/config_create_folders"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="NOTE TITLE"
+                android:textColor="@color/widget_quiet"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/config_new_title"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/widget_bg_inner"
+                android:hint="e.g. Grocery List, Project Ideas..."
+                android:inputType="textCapSentences"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:textColor="@color/widget_ink"
+                android:textColorHint="@color/widget_quiet"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="NOTE DETAILS"
+                android:textColor="@color/widget_quiet"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/config_new_body"
+                android:layout_width="match_parent"
+                android:layout_height="150dp"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/widget_bg_inner"
+                android:gravity="top|start"
+                android:hint="Write your checklist items, reminders, or notes..."
+                android:inputType="textMultiLine|textCapSentences"
+                android:padding="12dp"
+                android:textColor="@color/widget_ink"
+                android:textColorHint="@color/widget_quiet"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/config_create_submit"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="@drawable/widget_btn_primary"
+                android:text="Save &amp; Pin Note to Home Screen"
+                android:textAllCaps="false"
+                android:textColor="@color/widget_white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </ScrollView>
+
+    <Button
+        android:id="@+id/config_cancel_btn"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/widget_btn_subtle"
+        android:text="Cancel"
+        android:textAllCaps="false"
+        android:textColor="@color/widget_quiet"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+</LinearLayout>
