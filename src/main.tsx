@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import './roadmap.css';
+import './desktop/desktop.css';
+import './mobile/mobile.css';
 
 import {
   Task,
@@ -19,27 +21,26 @@ import {
   getStoredNotes,
   saveStoredNotes,
   getStoredFiles,
-  saveStoredFiles,
-  exportTasksToCSV,
-  exportNotesToText,
-  downloadFile
+  saveStoredFiles
 } from './utils/storage';
 
 import { daymarkDB } from './utils/indexedDB';
 import { computePayloadChecksum, validateBackupSchema } from './utils/security';
+import { generateId } from './utils/id';
 import {
   checkAndNotifyDueTasks,
   notifyFocusSprintWarning,
+  notifyFocusCompleted,
+  startFocusBackgroundNotifications,
+  updateFocusOngoingNotification,
+  stopFocusBackgroundNotifications,
   requestNotificationPermission
 } from './utils/notificationService';
-
-
-import { Sidebar } from './components/Sidebar';
-import { Header } from './components/Header';
-import { MobileNav } from './components/MobileNav';
-import { PrivacyTermsModal } from './components/PrivacyTermsModal';
-import { AppDialogModal, DialogOptions } from './components/AppDialogModal';
-import { AppExportModal } from './components/AppExportModal';
+import { showCautionToast } from './utils/toast';
+import { usePlatformInfo } from './platform/detectPlatform';
+import { DesktopShell } from './desktop/DesktopShell';
+import { MobileShell } from './mobile/MobileShell';
+import { DialogOptions } from './components/AppDialogModal';
 
 import { TodayPage } from './pages/TodayPage';
 import { TasksPage } from './pages/TasksPage';
@@ -49,11 +50,10 @@ import { FilesPage } from './pages/FilesPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { CommandPaletteModal } from './components/CommandPaletteModal';
-import { SplashScreen } from './components/SplashScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 function App() {
+  const platform = usePlatformInfo();
   const [showSplash, setShowSplash] = useState<boolean>(true);
   const [dialogState, setDialogState] = useState<DialogOptions>({
     isOpen: false,
@@ -91,6 +91,8 @@ function App() {
     return 'Today';
   });
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
+  const [mobileNoteEditorOpen, setMobileNoteEditorOpen] = useState<boolean>(false);
+  const [mobileNoteInfoOpen, setMobileNoteInfoOpen] = useState<boolean>(false);
   const [roadmaps, setRoadmaps] = useState<RoadmapMap[]>(getStoredRoadmaps);
   const [activeMapId, setActiveMapId] = useState<string>(roadmaps[0]?.id || 'launch');
   const [tasks, setTasks] = useState<Task[]>(getStoredTasks);
@@ -101,6 +103,10 @@ function App() {
     localStorage.setItem('daymark.activePage', activePage);
     if (window.location.hash.replace('#', '').toLowerCase() !== activePage.toLowerCase()) {
       window.location.hash = activePage.toLowerCase();
+    }
+    if (activePage !== 'Notes') {
+      setMobileNoteEditorOpen(false);
+      setMobileNoteInfoOpen(false);
     }
   }, [activePage]);
 
@@ -165,20 +171,27 @@ function App() {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
-  // Sync state to local storage
+  const isHydratedRef = useRef(false);
+
+  // Sync state to local storage only after initial IndexedDB hydration finishes
+  // so large binary file payloads (PDF/XLSX/DOCX) in IndexedDB are never overwritten on boot.
   useEffect(() => {
+    if (!isHydratedRef.current) return;
     saveStoredRoadmaps(roadmaps);
   }, [roadmaps]);
 
   useEffect(() => {
+    if (!isHydratedRef.current) return;
     saveStoredTasks(tasks);
   }, [tasks]);
 
   useEffect(() => {
+    if (!isHydratedRef.current) return;
     saveStoredNotes(notes);
   }, [notes]);
 
   useEffect(() => {
+    if (!isHydratedRef.current) return;
     saveStoredFiles(files);
   }, [files]);
 
@@ -202,6 +215,8 @@ function App() {
         if (payload.files && payload.files.length > 0) setFiles(payload.files);
       } catch (err) {
         console.warn('IndexedDB initial hydration warning:', err);
+      } finally {
+        isHydratedRef.current = true;
       }
     }
     hydrateFromIndexedDB();
@@ -255,12 +270,22 @@ function App() {
     );
   };
 
-  const handleCreateRoadmap = () => {
-    const newId = crypto.randomUUID();
+  const handleCreateRoadmap = (customTitle?: string, customDescription?: string) => {
+    const newId = generateId();
+    const resolvedTitle =
+      typeof customTitle === 'string' && customTitle.trim()
+        ? customTitle.trim()
+        : 'Untitled Roadmap Blueprint';
+    const resolvedDesc =
+      typeof customDescription === 'string' && customDescription.trim()
+        ? customDescription.trim()
+        : typeof customTitle === 'string'
+        ? ''
+        : 'Describe the main milestones and execution graph.';
     const newRoadmap: RoadmapMap = {
       id: newId,
-      title: 'Untitled Roadmap Blueprint',
-      description: 'Describe the main milestones and execution graph.',
+      title: resolvedTitle,
+      description: resolvedDesc,
       nodes: []
     };
     setRoadmaps((prev) => [newRoadmap, ...prev]);
@@ -271,7 +296,7 @@ function App() {
   const handleAddTask = (newTask: Omit<Task, 'id' | 'createdAt'>) => {
     const task: Task = {
       ...newTask,
-      id: crypto.randomUUID(),
+      id: generateId(),
       createdAt: new Date().toISOString()
     };
     setTasks((prev) => [task, ...prev]);
@@ -314,7 +339,7 @@ function App() {
       setNotes((prev) => prev.map((n, i) => (i === existingIndex ? updated : n)));
     } else {
       const newNote: Note = {
-        id: crypto.randomUUID(),
+        id: generateId(),
         title,
         content,
         createdAt: new Date().toISOString(),
@@ -324,16 +349,17 @@ function App() {
     }
   };
 
-  const handleCreateNote = (folderId?: string) => {
+  const handleCreateNote = (folderId?: string, title?: string, content?: string): Note => {
     const newNote: Note = {
-      id: crypto.randomUUID(),
-      title: 'Untitled Note',
-      content: '',
+      id: generateId(),
+      title: title?.trim() || 'Untitled Note',
+      content: content || '',
       folderId: folderId,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
     setNotes((prev) => [newNote, ...prev]);
+    return newNote;
   };
 
   const handleDeleteNote = (id: string) => {
@@ -344,7 +370,7 @@ function App() {
   const handleAddFile = (newFile: Omit<FileItem, 'id' | 'uploadedAt'>) => {
     const file: FileItem = {
       ...newFile,
-      id: crypto.randomUUID(),
+      id: generateId(),
       uploadedAt: new Date().toISOString().split('T')[0]
     };
     setFiles((prev) => [file, ...prev]);
@@ -455,7 +481,7 @@ function App() {
         const remaining = roadmaps.filter((m) => m.id !== mapId);
         if (remaining.length === 0) {
           const fresh: RoadmapMap = {
-            id: crypto.randomUUID(),
+            id: generateId(),
             title: 'Untitled Roadmap Blueprint',
             description: 'Describe the main milestones and execution graph.',
             nodes: []
@@ -486,8 +512,51 @@ function App() {
       return 25;
     }
   });
-  const [timerSeconds, setTimerSeconds] = useState(customMinutes * 60);
-  const [isTimerActive, setIsTimerActive] = useState(false);
+  const [timerSeconds, setTimerSeconds] = useState<number>(() => {
+    try {
+      const savedEnd = Number(localStorage.getItem('daymark.focusEndTimeMs') || '0');
+      if (savedEnd > Date.now()) {
+        return Math.max(1, Math.ceil((savedEnd - Date.now()) / 1000));
+      }
+      const stored = localStorage.getItem('daymark.focusTimerMinutes');
+      return (stored ? parseInt(stored, 10) || 25 : 25) * 60;
+    } catch {
+      return 25 * 60;
+    }
+  });
+  const [isTimerActive, setIsTimerActive] = useState<boolean>(() => {
+    try {
+      const savedEnd = Number(localStorage.getItem('daymark.focusEndTimeMs') || '0');
+      return savedEnd > Date.now();
+    } catch {
+      return false;
+    }
+  });
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const focusEndTimeMsRef = useRef<number | null>(
+    (() => {
+      try {
+        const savedEnd = Number(localStorage.getItem('daymark.focusEndTimeMs') || '0');
+        return savedEnd > Date.now() ? savedEnd : null;
+      } catch {
+        return null;
+      }
+    })()
+  );
+
+  const unlockFocusAudio = () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        void audioCtxRef.current.resume().catch(() => {});
+      }
+    } catch {}
+  };
 
   // Sync Main Focus to local storage
   useEffect(() => {
@@ -500,41 +569,61 @@ function App() {
 
   const playFocusCompletionChime = () => {
     try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([420, 140, 420, 140, 420, 140, 650]);
+      }
+
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
 
-      // Executive 3-second ringtone chime sequence (2 cycles fading at 3.0s)
-      const chimeNotes = [
-        { freq: 523.25, time: 0.0 },  // C5
-        { freq: 659.25, time: 0.25 }, // E5
-        { freq: 783.99, time: 0.50 }, // G5
-        { freq: 1046.5, time: 0.75 }, // C6
-        { freq: 523.25, time: 1.35 }, // C5
-        { freq: 659.25, time: 1.60 }, // E5
-        { freq: 783.99, time: 1.85 }, // G5
-        { freq: 1046.5, time: 2.10 }, // C6
+      // 3.8-second multi-pulse Focus Alarm bell sequence (0.0s -> 3.85s)
+      const alarmNotes = [
+        // Pulse 1 (0.0s)
+        { freq: 587.33, time: 0.0, dur: 0.45 },  // D5
+        { freq: 739.99, time: 0.16, dur: 0.45 }, // F#5
+        { freq: 880.0, time: 0.32, dur: 0.55 },  // A5
+        { freq: 1174.66, time: 0.48, dur: 0.65 }, // D6
+        // Pulse 2 (1.0s)
+        { freq: 587.33, time: 1.0, dur: 0.45 },
+        { freq: 739.99, time: 1.16, dur: 0.45 },
+        { freq: 880.0, time: 1.32, dur: 0.55 },
+        { freq: 1174.66, time: 1.48, dur: 0.65 },
+        // Pulse 3 (2.0s)
+        { freq: 587.33, time: 2.0, dur: 0.45 },
+        { freq: 739.99, time: 2.16, dur: 0.45 },
+        { freq: 880.0, time: 2.32, dur: 0.55 },
+        { freq: 1174.66, time: 2.48, dur: 0.65 },
+        // Final Resolve (2.95s -> 3.85s)
+        { freq: 880.0, time: 2.95, dur: 0.45 },
+        { freq: 1174.66, time: 3.12, dur: 0.78 }
       ];
 
-      chimeNotes.forEach((n) => {
+      alarmNotes.forEach((n) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
 
-        osc.type = 'sine';
+        osc.type = 'triangle';
         osc.frequency.setValueAtTime(n.freq, ctx.currentTime + n.time);
 
-        gain.gain.setValueAtTime(0, ctx.currentTime + n.time);
-        gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + n.time + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + n.time + 0.85);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + n.time);
+        gain.gain.linearRampToValueAtTime(0.32, ctx.currentTime + n.time + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + n.time + n.dur);
 
         osc.connect(gain);
         gain.connect(ctx.destination);
 
         osc.start(ctx.currentTime + n.time);
-        osc.stop(ctx.currentTime + n.time + 0.9);
+        osc.stop(ctx.currentTime + n.time + n.dur + 0.04);
       });
     } catch (err) {
-      console.warn('Audio chime playback failed:', err);
+      console.warn('Audio alarm playback warning:', err);
     }
   };
 
@@ -550,24 +639,75 @@ function App() {
     return () => clearInterval(interval);
   }, [tasks]);
 
-  // Global Focus Timer Countdown Effect
+  // Global Wall-Clock Synced Focus Timer + Background Notification Bar Effect
   useEffect(() => {
-    let interval: any = null;
-    if (isTimerActive && timerSeconds > 0) {
-      interval = setInterval(() => {
-        setTimerSeconds((prev) => {
-          if (prev === 61) { // 60 seconds remaining warning!
-            notifyFocusSprintWarning(mainFocus);
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else if (timerSeconds === 0 && isTimerActive) {
-      setIsTimerActive(false);
-      playFocusCompletionChime();
+    if (!isTimerActive) {
+      if (focusEndTimeMsRef.current !== null) {
+        focusEndTimeMsRef.current = null;
+        localStorage.removeItem('daymark.focusEndTimeMs');
+        void stopFocusBackgroundNotifications(true);
+      }
+      return;
     }
-    return () => clearInterval(interval);
-  }, [isTimerActive, timerSeconds, mainFocus]);
+
+    const initialRemaining = Math.max(1, timerSeconds);
+    const endMs =
+      focusEndTimeMsRef.current && focusEndTimeMsRef.current > Date.now()
+        ? focusEndTimeMsRef.current
+        : Date.now() + initialRemaining * 1000;
+
+    focusEndTimeMsRef.current = endMs;
+    localStorage.setItem('daymark.focusEndTimeMs', String(endMs));
+    void startFocusBackgroundNotifications(mainFocus, endMs, initialRemaining);
+
+    let lastNotifBucket = Math.floor(initialRemaining / 15);
+    let warningSent = initialRemaining <= 60;
+    let completedHandled = false;
+
+    const syncTimerState = () => {
+      if (completedHandled) return;
+      const remaining = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+      setTimerSeconds(remaining);
+
+      if (!warningSent && remaining <= 60 && remaining > 0) {
+        warningSent = true;
+        notifyFocusSprintWarning(mainFocus);
+      }
+
+      const bucket = Math.floor(remaining / 15);
+      if (remaining > 0 && bucket !== lastNotifBucket) {
+        lastNotifBucket = bucket;
+        void updateFocusOngoingNotification(mainFocus, endMs, remaining);
+      }
+
+      if (remaining <= 0) {
+        completedHandled = true;
+        focusEndTimeMsRef.current = null;
+        localStorage.removeItem('daymark.focusEndTimeMs');
+        setIsTimerActive(false);
+        void stopFocusBackgroundNotifications(false);
+        playFocusCompletionChime();
+        notifyFocusCompleted(mainFocus);
+        showCautionToast(`Focus Sprint complete: "${mainFocus || 'Daily Main Focus'}"`, 'success');
+      }
+    };
+
+    const interval = setInterval(syncTimerState, 500);
+    const handleResume = () => syncTimerState();
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+    };
+  }, [isTimerActive, mainFocus]);
+
+  const handleSetTimerActive: React.Dispatch<React.SetStateAction<boolean>> = (action) => {
+    unlockFocusAudio();
+    setIsTimerActive(action);
+  };
 
 
   const formatTimer = (sec: number) => {
@@ -784,9 +924,10 @@ function App() {
             timerSeconds={timerSeconds}
             setTimerSeconds={setTimerSeconds}
             isTimerActive={isTimerActive}
-            setIsTimerActive={setIsTimerActive}
+            setIsTimerActive={handleSetTimerActive}
             isMiniPlayerOpen={isMiniPlayerOpen}
             setIsMiniPlayerOpen={setIsMiniPlayerOpen}
+            isMobile={platform.isMobileUI}
           />
         );
       case 'Tasks':
@@ -797,6 +938,7 @@ function App() {
             onUpdateTask={handleUpdateTask}
             onDeleteTask={handleDeleteTask}
             onShowDialog={showCustomDialog}
+            isMobile={platform.isMobileUI}
           />
         );
       case 'Roadmaps':
@@ -809,6 +951,7 @@ function App() {
             onCreateMap={handleCreateRoadmap}
             onDeleteMap={handleDeleteRoadmap}
             onShowDialog={showCustomDialog}
+            isMobile={platform.isMobileUI}
           />
         );
       case 'Notes':
@@ -819,6 +962,11 @@ function App() {
             onCreateNote={handleCreateNote}
             onDeleteNote={handleDeleteNote}
             onShowDialog={showCustomDialog}
+            isMobile={platform.isMobileUI}
+            mobileEditorOpen={mobileNoteEditorOpen}
+            onSetMobileEditorOpen={setMobileNoteEditorOpen}
+            mobileInfoOpen={mobileNoteInfoOpen}
+            onSetMobileInfoOpen={setMobileNoteInfoOpen}
           />
         );
       case 'Files':
@@ -829,6 +977,7 @@ function App() {
             onUpdateFile={handleUpdateFile}
             onDeleteFile={handleDeleteFile}
             onShowDialog={showCustomDialog}
+            isMobile={platform.isMobileUI}
           />
         );
       case 'Reports':
@@ -865,208 +1014,92 @@ function App() {
     }
   };
 
-  return (
-    <main className="app-shell">
-      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+  const closeDialog = () => setDialogState((prev) => ({ ...prev, isOpen: false }));
+  const closeExportModal = () => setGlobalExportModal((prev) => ({ ...prev, isOpen: false }));
 
-      <Sidebar
+  if (platform.isMobileUI) {
+    return (
+      <MobileShell
+        showSplash={showSplash}
+        onCompleteSplash={() => setShowSplash(false)}
         activePage={activePage}
         onSelectPage={setActivePage}
-        taskCount={tasks.filter((t) => t.status !== 'complete').length}
         workspaceName={workspaceName}
-      />
-
-      <MobileNav
-        activePage={activePage}
-        onSelectPage={setActivePage}
-        taskCount={tasks.filter((t) => t.status !== 'complete').length}
-      />
-
-
-      <section className="workspace">
-        <Header
-          page={activePage}
-          actionLabel={headerAction?.label}
-          onActionClick={headerAction?.onClick}
-          onOpenSearch={() => setIsSearchOpen(true)}
-          onOpenSettings={() => setActivePage('Settings')}
-        />
-        {renderPage()}
-      </section>
-
-      {/* Global Quick Search & Command Palette Modal (Ctrl + K) */}
-      <CommandPaletteModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
         tasks={tasks}
         notes={notes}
         roadmaps={roadmaps}
         files={files}
-        onNavigate={setActivePage}
+        headerAction={headerAction}
+        isSearchOpen={isSearchOpen}
+        setIsSearchOpen={setIsSearchOpen}
+        renderPage={renderPage}
+        legalModal={legalModal}
+        setLegalModal={setLegalModal}
+        dialogState={dialogState}
+        closeDialog={closeDialog}
+        globalExportModal={globalExportModal}
+        closeExportModal={closeExportModal}
+        screenTier={platform.screenTier}
+        isNoteEditorOpen={mobileNoteEditorOpen}
+        hasMobileBackOverride={activePage === 'Notes' && mobileNoteEditorOpen}
+        onHeaderBack={
+          activePage === 'Notes' && mobileNoteEditorOpen
+            ? () => {
+                setMobileNoteInfoOpen(false);
+                setMobileNoteEditorOpen(false);
+              }
+            : undefined
+        }
+        mobileInfoButton={
+          activePage === 'Notes' && mobileNoteEditorOpen
+            ? {
+                onClick: () => setMobileNoteInfoOpen((prev) => !prev),
+                active: mobileNoteInfoOpen
+              }
+            : null
+        }
       />
+    );
+  }
 
-      {/* Floating Focus Mini-Player Widget (Global Across All Pages) */}
-      {isMiniPlayerOpen && (
-        <div
-          className={`focus-mini-player-widget ${isMiniPlayerMinimized ? 'minimized' : ''}`}
-          style={{
-            left: `${miniPlayerPos.x}px`,
-            top: `${miniPlayerPos.y}px`
-          }}
-        >
-          {/* Header with drag handle & controls */}
-          <div className="mini-player-header" onMouseDown={handleMouseDownPlayer}>
-            <div className="mini-player-title-group">
-              <svg className="drag-grip-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <circle cx="9" cy="6" r="1.5" fill="currentColor"/>
-                <circle cx="15" cy="6" r="1.5" fill="currentColor"/>
-                <circle cx="9" cy="12" r="1.5" fill="currentColor"/>
-                <circle cx="15" cy="12" r="1.5" fill="currentColor"/>
-                <circle cx="9" cy="18" r="1.5" fill="currentColor"/>
-                <circle cx="15" cy="18" r="1.5" fill="currentColor"/>
-              </svg>
-              <span>FOCUS MINI-PLAYER</span>
-            </div>
-
-            <div className="mini-player-header-actions" onMouseDown={(e) => e.stopPropagation()}>
-              <button
-                type="button"
-                className="mini-player-icon-btn"
-                onClick={handlePopOutDesktopWindow}
-                title="Pop Out into Desktop OS Window (Floats outside browser app)"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
-                  <polyline points="15 3 21 3 21 9"/>
-                  <line x1="10" y1="14" x2="21" y2="3"/>
-                </svg>
-              </button>
-              <button
-                type="button"
-                className="mini-player-icon-btn"
-                onClick={() => setIsMiniPlayerMinimized((prev) => !prev)}
-                title={isMiniPlayerMinimized ? 'Expand Mini-Player' : 'Minimize Mini-Player'}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
-              </button>
-              <button
-                type="button"
-                className="mini-player-icon-btn close-btn"
-                onClick={() => setIsMiniPlayerOpen(false)}
-                title="Close Mini-Player"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18"/>
-                  <line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          {/* Body */}
-          {!isMiniPlayerMinimized && (
-            <>
-              <div className="mini-player-body">
-                {/* Apple Music / Spotify Disc Art */}
-                <div className={`mini-player-disc ${isTimerActive ? 'active-pulse' : ''}`}>
-                  <svg className="disc-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="9"/>
-                    <circle cx="12" cy="12" r="3"/>
-                    <line x1="12" y1="3" x2="12" y2="9"/>
-                  </svg>
-                </div>
-
-                <div className="mini-player-info">
-                  <h4 className={`mini-player-focus-text ${focusDone ? 'completed' : ''}`} title={mainFocus}>
-                    {mainFocus}
-                  </h4>
-                  <div className="mini-player-timer-digits">{formatTimer(timerSeconds)}</div>
-                  <span className="mini-player-sprint-tag">
-                    {customMinutes}M SPRINT • {focusDone ? 'COMPLETED' : isTimerActive ? 'RUNNING' : 'PAUSED'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Player Controls */}
-              <div className="mini-player-controls">
-                <button
-                  type="button"
-                  className={`mini-player-btn primary ${isTimerActive ? 'active' : ''}`}
-                  onClick={() => setIsTimerActive((prev) => !prev)}
-                >
-                  {isTimerActive ? (
-                    <>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                        <rect x="6" y="4" width="4" height="16" rx="1"/>
-                        <rect x="14" y="4" width="4" height="16" rx="1"/>
-                      </svg>
-                      <span>Pause</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                        <polygon points="5 3 19 12 5 21 5 3"/>
-                      </svg>
-                      <span>Start</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="quiet-button sm-btn mini-player-btn"
-                  onClick={() => {
-                    setIsTimerActive(false);
-                    setTimerSeconds(customMinutes * 60);
-                  }}
-                >
-                  Reset
-                </button>
-                <button
-                  type="button"
-                  className="quiet-button sm-btn mini-player-btn"
-                  onClick={() => setTimerSeconds((prev) => prev + 300)}
-                  title="Add +5 minutes"
-                >
-                  +5m
-                </button>
-                <button
-                  type="button"
-                  className={`quiet-button sm-btn mini-player-btn ${focusDone ? 'completed' : ''}`}
-                  onClick={() => setFocusDone((prev) => !prev)}
-                  title="Toggle focus completed"
-                >
-                  {focusDone ? 'Done ✓' : 'Complete'}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Privacy Policy & Terms of Service Modal */}
-      <PrivacyTermsModal
-        type={legalModal}
-        onClose={() => setLegalModal(null)}
-      />
-
-      {/* Global Application UI Custom Modal (Replaces Browser Dialogs) */}
-      <AppDialogModal
-        dialog={dialogState}
-        onClose={() => setDialogState((prev) => ({ ...prev, isOpen: false }))}
-      />
-
-      {/* Global Export & Portability Modal for Mobile & Web */}
-      <AppExportModal
-        isOpen={globalExportModal.isOpen}
-        title={globalExportModal.title}
-        filename={globalExportModal.filename}
-        content={globalExportModal.content}
-        mimeType={globalExportModal.mimeType}
-        onClose={() => setGlobalExportModal((prev) => ({ ...prev, isOpen: false }))}
-      />
-    </main>
+  return (
+    <DesktopShell
+      showSplash={showSplash}
+      onCompleteSplash={() => setShowSplash(false)}
+      activePage={activePage}
+      onSelectPage={setActivePage}
+      workspaceName={workspaceName}
+      tasks={tasks}
+      notes={notes}
+      roadmaps={roadmaps}
+      files={files}
+      headerAction={headerAction}
+      isSearchOpen={isSearchOpen}
+      setIsSearchOpen={setIsSearchOpen}
+      renderPage={renderPage}
+      legalModal={legalModal}
+      setLegalModal={setLegalModal}
+      dialogState={dialogState}
+      closeDialog={closeDialog}
+      globalExportModal={globalExportModal}
+      closeExportModal={closeExportModal}
+      mainFocus={mainFocus}
+      focusDone={focusDone}
+      setFocusDone={setFocusDone}
+      customMinutes={customMinutes}
+      timerSeconds={timerSeconds}
+      setTimerSeconds={setTimerSeconds}
+      isTimerActive={isTimerActive}
+      setIsTimerActive={setIsTimerActive}
+      formatTimer={formatTimer}
+      isMiniPlayerOpen={isMiniPlayerOpen}
+      setIsMiniPlayerOpen={setIsMiniPlayerOpen}
+      isMiniPlayerMinimized={isMiniPlayerMinimized}
+      setIsMiniPlayerMinimized={setIsMiniPlayerMinimized}
+      miniPlayerPos={miniPlayerPos}
+      handleMouseDownPlayer={handleMouseDownPlayer}
+      handlePopOutDesktopWindow={handlePopOutDesktopWindow}
+    />
   );
 
 

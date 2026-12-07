@@ -1,0 +1,13 @@
+/* =========================================================
+   DESKTOP / WINDOWS PC ISOLATED STYLES
+   Scoped strictly to .platform-desktop so Mobile CSS never affects PC.
+   ========================================================= */
+
+.app-shell.platform-desktop {
+  min-height: 100vh;
+}
+
+.app-shell.platform-desktop .mobile-bottom-nav,
+.app-shell.platform-desktop .header-mobile-back-btn {
+  display: none !important;
+}

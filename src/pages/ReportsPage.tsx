@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Task, RoadmapMap, Note, FileItem } from '../types';
-import { downloadFile } from '../utils/storage';
+import { getLocalDateString } from '../utils/notificationService';
 import { AppExportModal } from '../components/AppExportModal';
 
 interface ReportsPageProps {
@@ -54,8 +54,8 @@ export function ReportsPage({ tasks, roadmaps, notes, files = [] }: ReportsPageP
 
   const taskCompletionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-  // Overdue Tasks Calculation
-  const todayStr = new Date().toISOString().split('T')[0];
+  // Overdue / Missed Tasks Calculation (local calendar date)
+  const todayStr = getLocalDateString();
   const overdueTasks = filteredTasks.filter(
     (t) => t.status !== 'complete' && t.dueDate && t.dueDate < todayStr
   );

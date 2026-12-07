@@ -1,0 +1,3805 @@
+/* =========================================================
+   MOBILE / ANDROID ISOLATED & DYNAMIC RESOLUTION STYLES
+   Scoped strictly to .platform-mobile so Desktop PC view is never affected.
+   Supports 1080p, 1200p, 1440p phones & tablets via dvh, safe-area & fluid clamp().
+   ========================================================= */
+
+.app-shell.platform-mobile {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: 1fr !important;
+  min-height: 100dvh !important;
+  width: 100% !important;
+  max-width: 100vw !important;
+  overflow-x: clip !important;
+  --mobile-nav-height: 70px;
+}
+
+.app-shell.platform-mobile .sidebar,
+.app-shell.platform-mobile .focus-mini-player-widget,
+.app-shell.platform-mobile .popout-trigger-btn,
+.app-shell.platform-mobile .esc-key-hint,
+.app-shell.platform-mobile .command-palette-footer {
+  display: none !important;
+}
+
+.app-shell.platform-mobile .workspace {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(12px, 3.6vw, 22px)
+    calc(var(--mobile-nav-height) + 24px + env(safe-area-inset-bottom, 0px)) !important;
+  overflow-x: clip !important;
+}
+
+.app-shell.platform-mobile .page {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: clamp(6px, 1.8vw, 14px) 0 16px !important;
+}
+
+/* Header scaling across 1080p / 1200p / 1440p screens */
+.app-shell.platform-mobile .topbar {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 0 8px 0 !important;
+  padding: 0 !important;
+  border-bottom: none !important;
+  min-height: 42px !important;
+}
+
+.app-shell.platform-mobile .header-title-container {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex: 0 0 auto !important;
+  min-width: 40px !important;
+}
+
+.app-shell.platform-mobile .mobile-header-center-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: center !important;
+  padding: 0 4px !important;
+}
+
+.app-shell.platform-mobile .mobile-header-center-title span {
+  display: block !important;
+  font-family: 'Georgia', serif !important;
+  font-size: clamp(16px, 4.4vw, 19px) !important;
+  font-weight: 700 !important;
+  color: var(--ink) !important;
+  letter-spacing: -0.01em !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.app-shell.platform-mobile .header-actions-row {
+  margin-left: 0 !important;
+  flex: 0 0 auto !important;
+}
+
+.app-shell.platform-mobile .topbar h1 {
+  font-size: clamp(1.2rem, 5.2vw, 1.55rem) !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+  overflow-wrap: break-word !important;
+}
+
+.app-shell.platform-mobile .header-mobile-back-btn,
+.app-shell.platform-mobile .header-info-trigger,
+.app-shell.platform-mobile .header-settings-trigger,
+.app-shell.platform-mobile .header-search-trigger {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  flex-shrink: 0 !important;
+}
+
+.app-shell.platform-mobile .header-info-trigger.active {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+.app-shell.platform-mobile .header-search-trigger .search-text-label,
+.app-shell.platform-mobile .header-search-trigger .esc-key-hint {
+  display: none !important;
+}
+
+/* Fluid grids so cards never overflow horizontally on any mobile resolution */
+.app-shell.platform-mobile .dashboard-grid,
+.app-shell.platform-mobile .settings-grid,
+.app-shell.platform-mobile .grid-2col,
+.app-shell.platform-mobile .reports-top-grid,
+.app-shell.platform-mobile .kpi-cards-grid,
+.app-shell.platform-mobile .charts-section-grid,
+.app-shell.platform-mobile .intelligence-grid,
+.app-shell.platform-mobile .recommendations-grid,
+.app-shell.platform-mobile .breakdown-grid,
+.app-shell.platform-mobile .task-cards-grid,
+.app-shell.platform-mobile .tasks-summary-bar,
+.app-shell.platform-mobile .files-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: clamp(12px, 3vw, 18px) !important;
+}
+
+/* Large phones (1440p) & tablets: smart 2-column KPIs where space permits */
+.app-shell.platform-mobile[data-screen-tier='large-phone'] .kpi-cards-grid,
+.app-shell.platform-mobile[data-screen-tier='tablet'] .kpi-cards-grid,
+.app-shell.platform-mobile[data-screen-tier='large-phone'] .tasks-summary-bar,
+.app-shell.platform-mobile[data-screen-tier='tablet'] .tasks-summary-bar {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.app-shell.platform-mobile[data-screen-tier='tablet'] .task-cards-grid,
+.app-shell.platform-mobile[data-screen-tier='tablet'] .files-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.app-shell.platform-mobile .panel {
+  padding: clamp(14px, 3.8vw, 22px) !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+/* Instagram-Style Floating Capsule Bottom Navigation (Icons Only) */
+.app-shell.platform-mobile .mobile-bottom-nav {
+  display: flex !important;
+  position: fixed !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: auto !important;
+  padding: 0 clamp(12px, 4vw, 22px) !important;
+  background: transparent !important;
+  border-top: 0 !important;
+  box-shadow: none !important;
+  z-index: 1000 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  pointer-events: none !important;
+  transition: opacity 0.18s ease, transform 0.22s ease !important;
+}
+
+.app-shell.platform-mobile .mobile-nav-capsule {
+  pointer-events: auto !important;
+  width: 100% !important;
+  max-width: 460px !important;
+  height: 58px !important;
+  padding: 5px 6px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--line) !important;
+  background: color-mix(in srgb, var(--paper) 92%, transparent) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22) !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.app-shell.platform-mobile .mobile-nav-track {
+  position: relative !important;
+  width: 100% !important;
+  height: 46px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.app-shell.platform-mobile .mobile-nav-slider {
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(147, 62, 45, 0.14) !important;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+
+[data-theme='dark'] .app-shell.platform-mobile .mobile-nav-slider {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.app-shell.platform-mobile .mobile-nav-slider.hidden {
+  opacity: 0 !important;
+}
+
+.app-shell.platform-mobile .mobile-nav-btn {
+  position: relative !important;
+  z-index: 1 !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 46px !important;
+  height: 46px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--quiet) !important;
+  transition: color 0.24s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.app-shell.platform-mobile .mobile-nav-btn:active {
+  transform: scale(0.92) !important;
+}
+
+.app-shell.platform-mobile .mobile-nav-btn.active {
+  background: transparent !important;
+  color: var(--accent) !important;
+}
+
+.app-shell.platform-mobile .mobile-nav-btn.active .mobile-icon-wrapper {
+  transform: scale(1.08);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme='dark'] .app-shell.platform-mobile .mobile-nav-btn.active {
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+
+/* Directional Smooth Page Transition matching Capsule Slider
+   Uses animation-fill-mode: none so transform is released after animation,
+   keeping position: fixed FABs and modals anchored to the viewport! */
+@keyframes mobileSlideFromRight {
+  0% {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mobileSlideFromLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mobileFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.app-shell.platform-mobile .mobile-page-transition {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .mobile-page-transition.transition-forward {
+  animation: mobileSlideFromRight 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-shell.platform-mobile .mobile-page-transition.transition-backward {
+  animation: mobileSlideFromLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-shell.platform-mobile .mobile-page-transition.transition-fade {
+  animation: mobileFadeIn 0.24s ease-out;
+}
+
+.app-shell.platform-mobile .mobile-nav-badge {
+  top: -5px !important;
+  right: -9px !important;
+}
+
+/* Keep Bottom Nav & Floating New-Note FAB below/hidden when Mobile Keyboard opens */
+.app-shell.platform-mobile.keyboard-open .mobile-bottom-nav,
+.app-shell.platform-mobile.keyboard-open .obs-fab-new-note {
+  opacity: 0 !important;
+  transform: translateY(130%) !important;
+  pointer-events: none !important;
+}
+
+.app-shell.platform-mobile.keyboard-open .workspace {
+  padding-bottom: 18px !important;
+}
+
+.app-shell.platform-mobile.keyboard-open .obs-toolbox-fab {
+  bottom: 14px !important;
+}
+
+.app-shell.platform-mobile.keyboard-open .obs-toolbox-popover {
+  bottom: 70px !important;
+}
+
+/* Notes Page Mobile Refinements — Obsidian-Inspired Vault & Editor */
+.app-shell.platform-mobile .note-item-card.active {
+  border: 1px solid var(--accent) !important;
+  border-left: 1px solid var(--accent) !important;
+  background: var(--canvas) !important;
+  box-shadow: 0 4px 14px rgba(147, 62, 45, 0.12) !important;
+}
+
+.app-shell.platform-mobile .mobile-notes-obsidian {
+  padding-top: 2px !important;
+}
+
+.app-shell.platform-mobile .obs-vault-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 84px;
+}
+
+/* Top Search + Folder + Layout Bar */
+.app-shell.platform-mobile .obs-vault-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .obs-search-pill {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--quiet);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.app-shell.platform-mobile .obs-search-pill:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(147, 62, 45, 0.1);
+}
+
+.app-shell.platform-mobile .obs-search-pill input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  outline: none;
+}
+
+.app-shell.platform-mobile .obs-search-clear {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--canvas);
+  color: var(--quiet);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-shell.platform-mobile .obs-vault-create-btn {
+  height: 42px;
+  padding: 0 11px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.app-shell.platform-mobile .obs-vault-create-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.app-shell.platform-mobile .obs-icon-btn {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.app-shell.platform-mobile .obs-icon-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+/* Inline New Folder Sheet */
+.app-shell.platform-mobile .obs-new-folder-sheet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.app-shell.platform-mobile .obs-new-folder-sheet input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+/* Single-Row Scrollable Folder Strip */
+.app-shell.platform-mobile .obs-folder-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-shell.platform-mobile .obs-folder-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.app-shell.platform-mobile .obs-strip-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-shell.platform-mobile .obs-strip-chip span {
+  font-size: 11px;
+  color: var(--quiet);
+  font-weight: 700;
+}
+
+.app-shell.platform-mobile .obs-strip-chip.active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.app-shell.platform-mobile .obs-strip-chip.active span {
+  color: var(--paper);
+  opacity: 0.8;
+}
+
+/* Obsidian Collapsible Folder Explorer */
+.app-shell.platform-mobile .obs-tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-shell.platform-mobile .obs-folder-group {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .obs-folder-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 6px;
+  background: var(--paper);
+}
+
+.app-shell.platform-mobile .obs-folder-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: 4px 6px;
+}
+
+.app-shell.platform-mobile .obs-chevron {
+  color: var(--quiet);
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .obs-chevron.collapsed {
+  transform: rotate(-90deg);
+}
+
+.app-shell.platform-mobile .obs-folder-svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .obs-folder-name {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .obs-folder-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--quiet);
+  border: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .obs-folder-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .obs-mini-action {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-shell.platform-mobile .obs-mini-action.danger {
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .obs-folder-children {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+  background: var(--canvas);
+  padding: 4px 6px;
+}
+
+.app-shell.platform-mobile .obs-tree-note-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.app-shell.platform-mobile .obs-tree-note-row + .obs-tree-note-row {
+  border-top: 1px dashed var(--line);
+  border-radius: 0;
+}
+
+.app-shell.platform-mobile .obs-tree-note-row:active {
+  background: var(--paper);
+}
+
+.app-shell.platform-mobile .obs-file-icon {
+  color: var(--quiet);
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .obs-tree-note-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-shell.platform-mobile .obs-tree-note-body strong {
+  font-family: 'Georgia', serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .obs-tree-note-body span {
+  font-size: 12px;
+  color: var(--quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .obs-tree-note-time {
+  font-size: 10.5px;
+  color: var(--quiet);
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .obs-empty-folder-hint {
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font-size: 12.5px;
+  padding: 10px 8px;
+  text-align: left;
+}
+
+.app-shell.platform-mobile .obs-empty-text {
+  margin: 0;
+  padding: 10px 8px;
+  font-size: 12.5px;
+  color: var(--quiet);
+}
+
+/* Obsidian / Keep-Style Note Card Grid */
+.app-shell.platform-mobile .obs-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.app-shell.platform-mobile[data-screen-tier='compact-phone'] .obs-cards-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-shell.platform-mobile .obs-note-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 126px;
+}
+
+.app-shell.platform-mobile .obs-note-card:active {
+  border-color: var(--accent);
+}
+
+.app-shell.platform-mobile .obs-note-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.app-shell.platform-mobile .obs-card-folder-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--accent);
+  border: 1px solid var(--line);
+  max-width: 65%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .obs-card-time {
+  font-size: 10px;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.app-shell.platform-mobile .obs-card-title {
+  margin: 0;
+  font-family: 'Georgia', serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .obs-card-excerpt {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--quiet);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .obs-empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--line);
+  background: var(--paper);
+}
+
+/* Floating "+" Action Button */
+.app-shell.platform-mobile .obs-fab-new-note {
+  position: fixed;
+  right: clamp(16px, 4.5vw, 24px);
+  bottom: calc(var(--mobile-nav-height) + 18px + env(safe-area-inset-bottom, 0px));
+  z-index: 1050;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: transform 0.15s ease;
+}
+
+.app-shell.platform-mobile .obs-fab-new-note:active {
+  transform: scale(0.94);
+}
+
+/* Polished Solid Modal Surface for Mobile */
+.app-shell.platform-mobile .obs-modal-overlay {
+  z-index: 2000 !important;
+  padding: 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.app-shell.platform-mobile .obs-new-note-modal {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 18px !important;
+  padding: 20px !important;
+  width: min(94vw, 460px) !important;
+  max-height: 86dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.32) !important;
+}
+
+.app-shell.platform-mobile .obs-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .obs-modal-head .eyebrow {
+  margin: 0 0 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+.app-shell.platform-mobile .obs-modal-head h3 {
+  margin: 0;
+  font-family: 'Georgia', serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .obs-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .obs-new-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.app-shell.platform-mobile .obs-field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--quiet);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.app-shell.platform-mobile .obs-vault-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .obs-inline-vault-toggle {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 4px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.app-shell.platform-mobile .obs-modal-input,
+.app-shell.platform-mobile .obs-modal-textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 500;
+  padding: 11px 13px;
+  text-transform: none;
+  letter-spacing: 0;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.app-shell.platform-mobile .obs-modal-textarea {
+  resize: none !important;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 104px;
+  max-height: 180px;
+}
+
+.app-shell.platform-mobile .obs-modal-input:focus,
+.app-shell.platform-mobile .obs-modal-textarea:focus {
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.app-shell.platform-mobile .obs-vault-picker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .obs-picker-chip {
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.app-shell.platform-mobile .obs-picker-chip.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.app-shell.platform-mobile .obs-picker-chip-new {
+  border-style: dashed;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.app-shell.platform-mobile .obs-inline-vault-creator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.app-shell.platform-mobile .obs-inline-vault-creator .obs-modal-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .obs-inline-vault-add-btn {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 11px !important;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.app-shell.platform-mobile .obs-optional-tag {
+  font-style: normal;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+
+.app-shell.platform-mobile .obs-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .obs-modal-btn-cancel {
+  flex: 1 1 0;
+  height: 44px;
+  border-radius: 11px !important;
+  background: var(--canvas) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  font-weight: 600;
+}
+
+.app-shell.platform-mobile .obs-modal-btn-submit {
+  flex: 1.4 1 0;
+  height: 44px;
+  border-radius: 11px !important;
+  font-weight: 700;
+}
+
+/* Full-Screen Borderless Mobile Note Editor */
+.app-shell.platform-mobile .obs-fullscreen-editor {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: calc(100dvh - 135px);
+  background: transparent;
+  border: 0;
+  padding: 2px 0 0;
+}
+
+.app-shell.platform-mobile .obs-fullscreen-title-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0 !important;
+  border-bottom: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  font-family: 'Georgia', serif !important;
+  font-size: clamp(1.5rem, 6vw, 1.85rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  padding: 4px 2px 10px !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.app-shell.platform-mobile .obs-fullscreen-title-input:focus {
+  border-bottom-color: var(--line) !important;
+}
+
+.app-shell.platform-mobile .obs-mobile-pic-bar {
+  margin-bottom: 10px !important;
+  border-radius: 12px !important;
+}
+
+.app-shell.platform-mobile .obs-fullscreen-body-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+.app-shell.platform-mobile .obs-fullscreen-body {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: calc(100dvh - 210px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 4px 2px 96px !important;
+  font-size: 16px !important;
+  line-height: 1.65 !important;
+  color: var(--ink) !important;
+  outline: none !important;
+}
+
+/* Floating Animated Formatting Toolbox */
+.app-shell.platform-mobile .obs-toolbox-fab {
+  position: fixed;
+  right: clamp(16px, 4.5vw, 24px);
+  bottom: calc(var(--mobile-nav-height) + 16px + env(safe-area-inset-bottom, 0px));
+  z-index: 1060;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.app-shell.platform-mobile .obs-toolbox-fab.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  transform: rotate(90deg);
+}
+
+.app-shell.platform-mobile .obs-toolbox-popover {
+  position: fixed;
+  right: clamp(12px, 3.5vw, 20px);
+  left: clamp(12px, 3.5vw, 20px);
+  bottom: calc(var(--mobile-nav-height) + 74px + env(safe-area-inset-bottom, 0px));
+  z-index: 1055;
+  max-width: 460px;
+  margin-left: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(18px) scale(0.94);
+  transform-origin: bottom right;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-shell.platform-mobile .obs-toolbox-popover.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.app-shell.platform-mobile .obs-toolbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .obs-toolbox-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-shell.platform-mobile .obs-toolbox-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .obs-toolbox-row .custom-select-container {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .obs-toolbox-row .format-btn,
+.app-shell.platform-mobile .obs-toolbox-row .color-tool-label {
+  min-width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+
+.app-shell.platform-mobile .obs-toolbox-pic-btn {
+  margin-left: auto;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Note Info Modal ("i" button) */
+.app-shell.platform-mobile .obs-info-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.app-shell.platform-mobile .obs-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .obs-info-row span {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .obs-info-row strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: right;
+}
+
+.app-shell.platform-mobile .obs-info-synced {
+  color: var(--status-complete) !important;
+}
+
+.app-shell.platform-mobile .obs-info-delete-btn {
+  flex: 1 1 0;
+  height: 44px;
+  border-radius: 11px !important;
+  border: 1px solid var(--status-pending) !important;
+  color: var(--status-pending) !important;
+  background: transparent !important;
+  font-weight: 700;
+}
+
+/* =========================================================
+   GLOBAL MOBILE TOUCH HYGIENE (ALL PAGES)
+   Eliminate tap flash & sticky hover/selected outlines across touchscreens
+   ========================================================= */
+.app-shell.platform-mobile * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell.platform-mobile button:focus,
+.app-shell.platform-mobile button:focus-visible,
+.app-shell.platform-mobile a:focus,
+.app-shell.platform-mobile a:focus-visible,
+.app-shell.platform-mobile .mobile-nav-btn:focus,
+.app-shell.platform-mobile .mobile-nav-btn:focus-visible,
+.app-shell.platform-mobile .canvas-node:focus,
+.app-shell.platform-mobile .canvas-node:focus-visible,
+.app-shell.platform-mobile input:focus,
+.app-shell.platform-mobile input:focus-visible,
+.app-shell.platform-mobile textarea:focus,
+.app-shell.platform-mobile textarea:focus-visible {
+  outline: none !important;
+}
+
+@media (hover: none) {
+  .app-shell.platform-mobile .task-card-item:hover,
+  .app-shell.platform-mobile .mob-task-card:hover,
+  .app-shell.platform-mobile .file-card-item:hover,
+  .app-shell.platform-mobile .files-list-table .list-row:hover,
+  .app-shell.platform-mobile .routine-item:hover,
+  .app-shell.platform-mobile .note-item-card:hover,
+  .app-shell.platform-mobile .obs-note-card:hover,
+  .app-shell.platform-mobile .obs-tree-note-row:hover,
+  .app-shell.platform-mobile .report-card:hover,
+  .app-shell.platform-mobile .audit-task-row:hover,
+  .app-shell.platform-mobile .audit-blueprint-card:hover,
+  .app-shell.platform-mobile .security-card:hover {
+    border-color: var(--line) !important;
+    box-shadow: none !important;
+    background: var(--paper) !important;
+  }
+
+  .app-shell.platform-mobile .quiet-button:hover,
+  .app-shell.platform-mobile .header-mobile-back-btn:hover,
+  .app-shell.platform-mobile .header-info-trigger:hover:not(.active),
+  .app-shell.platform-mobile .header-settings-trigger:hover:not(.active),
+  .app-shell.platform-mobile .header-search-trigger:hover,
+  .app-shell.platform-mobile .custom-select-trigger:hover,
+  .app-shell.platform-mobile .roadmap-dropdown-trigger:hover:not(.open),
+  .app-shell.platform-mobile .filter-btn:hover:not(.active),
+  .app-shell.platform-mobile .folder-pill:hover:not(.active) {
+    border-color: var(--line) !important;
+    background: var(--paper) !important;
+    color: var(--ink) !important;
+  }
+}
+
+/* =========================================================
+   MOBILE TASKS PAGE (Bento Strip + Borderless Task Feed + Modal)
+   ========================================================= */
+.app-shell.platform-mobile .mobile-tasks-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 86px !important;
+}
+
+.app-shell.platform-mobile .mob-tasks-bento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+
+.app-shell.platform-mobile .mob-bento-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 11px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  min-width: 0;
+  min-height: 70px;
+}
+
+.app-shell.platform-mobile .mob-bento-label {
+  font-size: clamp(7.5px, 2.2vw, 9px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .mob-bento-stat strong {
+  font-family: 'Georgia', serif;
+  font-size: clamp(18px, 5vw, 22px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-bento-stat strong.text-danger {
+  color: var(--status-pending);
+}
+
+.app-shell.platform-mobile .mob-bento-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.app-shell.platform-mobile .mob-bento-bar .fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--status-complete);
+}
+
+/* Search + Category Row */
+.app-shell.platform-mobile .mob-tasks-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-cat-dropdown {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-cat-trigger {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 136px;
+}
+
+.app-shell.platform-mobile .mob-cat-trigger span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .mob-cat-menu {
+  right: 0 !important;
+  left: auto !important;
+  min-width: 175px !important;
+}
+
+.app-shell.platform-mobile .mob-status-strip {
+  margin-top: -2px;
+}
+
+/* Task Cards Feed */
+.app-shell.platform-mobile .mob-tasks-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 84px;
+}
+
+.app-shell.platform-mobile .mob-task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  transition: transform 0.12s ease;
+}
+
+.app-shell.platform-mobile .mob-task-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.app-shell.platform-mobile .mob-task-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.app-shell.platform-mobile .mob-task-right-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.app-shell.platform-mobile .mob-missed-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(179, 76, 66, 0.16);
+  color: var(--status-pending);
+}
+
+.app-shell.platform-mobile .mob-task-title {
+  margin: 0;
+  font-family: 'Georgia', serif;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.app-shell.platform-mobile .mob-task-title.completed-text {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.app-shell.platform-mobile .mob-task-detail {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--quiet);
+  word-break: break-word;
+}
+
+.app-shell.platform-mobile .mob-task-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .mob-task-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .mob-due-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--quiet);
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .mob-due-pill.missed {
+  color: var(--status-pending);
+  border-color: rgba(179, 76, 66, 0.4);
+}
+
+.app-shell.platform-mobile .mob-task-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-task-action-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-shell.platform-mobile .mob-task-action-btn.danger {
+  color: var(--status-pending);
+}
+
+/* Task Modal Polish on Mobile — Sticky Header & Footer, Scrollable Body */
+.app-shell.platform-mobile .obs-task-modal {
+  background: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 18px !important;
+  padding: 0 !important;
+  width: min(94vw, 480px) !important;
+  max-height: 82dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.36) !important;
+}
+
+.app-shell.platform-mobile .obs-task-modal-header {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 16px 18px 12px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  flex-shrink: 0 !important;
+}
+
+.app-shell.platform-mobile .obs-task-modal-header .eyebrow {
+  margin: 0 0 3px !important;
+  font-size: 10.5px !important;
+  color: var(--accent) !important;
+}
+
+.app-shell.platform-mobile .obs-task-modal-header h3 {
+  margin: 0 !important;
+  font-family: 'Georgia', serif !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+}
+
+.app-shell.platform-mobile .obs-task-modal-body {
+  padding: 14px 18px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+.app-shell.platform-mobile .obs-task-modal .form-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--quiet);
+  margin: 0;
+}
+
+.app-shell.platform-mobile .obs-task-pair-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.app-shell.platform-mobile[data-screen-tier='compact-phone'] .obs-task-pair-row {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.app-shell.platform-mobile .obs-task-modal .form-input,
+.app-shell.platform-mobile .obs-task-modal .form-textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.app-shell.platform-mobile .obs-task-modal .form-input:focus,
+.app-shell.platform-mobile .obs-task-modal .form-textarea:focus {
+  border-color: var(--quiet) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.app-shell.platform-mobile .obs-task-modal .form-textarea {
+  resize: none !important;
+  min-height: 78px;
+}
+
+.app-shell.platform-mobile .obs-task-modal-footer {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 12px 18px !important;
+  margin: 0 !important;
+  border-top: 1px solid var(--line) !important;
+  background: var(--paper) !important;
+  flex-shrink: 0 !important;
+}
+
+/* Mobile Command Palette (Global Search) Polish */
+.app-shell.platform-mobile .command-palette-backdrop {
+  align-items: flex-start !important;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 12px 16px !important;
+  z-index: 2100 !important;
+}
+
+.app-shell.platform-mobile .command-palette-modal {
+  width: min(94vw, 520px) !important;
+  max-height: 76dvh !important;
+  border-radius: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.app-shell.platform-mobile.keyboard-open .command-palette-modal {
+  max-height: 62dvh !important;
+}
+
+.app-shell.platform-mobile .command-palette-results {
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+}
+
+.app-shell.platform-mobile.keyboard-open .obs-task-modal {
+  max-height: 68dvh !important;
+}
+
+/* Touch-friendly modals inside mobile viewport */
+.app-shell.platform-mobile .modal-card,
+.app-shell.platform-mobile .document-studio-container {
+  width: min(96vw, 640px) !important;
+  max-height: 88dvh !important;
+}
+
+.app-shell.platform-mobile .modal-backdrop {
+  z-index: 2100 !important;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.app-shell.platform-mobile .composer {
+  width: min(95vw, 540px) !important;
+  max-height: 86dvh !important;
+  overflow-y: auto !important;
+  padding: 18px !important;
+  border-radius: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+
+.app-shell.platform-mobile .composer label {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--quiet) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+.app-shell.platform-mobile .composer input[type='text'],
+.app-shell.platform-mobile .composer textarea {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--canvas) !important;
+  color: var(--ink) !important;
+  font-size: 14.5px !important;
+  font-weight: 500 !important;
+  padding: 11px 13px !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.app-shell.platform-mobile .composer textarea {
+  resize: none !important;
+  min-height: 88px !important;
+  max-height: 150px !important;
+}
+
+.app-shell.platform-mobile .composer input[type='text']:focus,
+.app-shell.platform-mobile .composer textarea:focus {
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.app-shell.platform-mobile .composer .modal-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid var(--line) !important;
+  margin-top: 4px !important;
+}
+
+.app-shell.platform-mobile .composer .modal-actions button {
+  flex: 1 1 0 !important;
+  min-height: 44px !important;
+  border-radius: 11px !important;
+}
+
+.app-shell.platform-mobile.keyboard-open .composer {
+  max-height: 70dvh !important;
+}
+
+/* =========================================================
+   MOBILE ROADMAPS PAGE (Top Switcher, Borderless Meta, Full-Bleed Touch Canvas)
+   ========================================================= */
+.app-shell.platform-mobile .roadmaps-page--mobile {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 2px 0 0 !important;
+  min-height: 0 !important;
+}
+
+.app-shell.platform-mobile .mob-roadmap-view {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-roadmap-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  z-index: 40;
+}
+
+.app-shell.platform-mobile .mob-roadmap-switcher {
+  flex: 1 1 auto;
+  min-width: 0 !important;
+}
+
+.app-shell.platform-mobile .mob-roadmap-switch-btn {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .mob-roadmap-switch-btn.open {
+  border-color: var(--accent);
+}
+
+.app-shell.platform-mobile .mob-roadmap-switch-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.app-shell.platform-mobile .mob-roadmap-switch-left svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-roadmap-switch-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.app-shell.platform-mobile .mob-roadmap-switch-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-roadmap-node-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--quiet);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.app-shell.platform-mobile .mob-switch-chevron {
+  color: var(--quiet);
+  transition: transform 0.2s ease;
+}
+
+.app-shell.platform-mobile .mob-switch-chevron.open {
+  transform: rotate(180deg);
+}
+
+.app-shell.platform-mobile .mob-roadmap-dropdown-menu {
+  width: 100% !important;
+  min-width: 240px;
+  border-radius: 12px !important;
+  padding: 4px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--paper) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28) !important;
+  z-index: 1200 !important;
+}
+
+.app-shell.platform-mobile .mob-roadmap-dropdown-menu .roadmap-dropdown-item {
+  border-radius: 8px;
+  padding: 10px 10px;
+  gap: 10px;
+}
+
+.app-shell.platform-mobile .mob-dropdown-item-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.app-shell.platform-mobile .mob-dropdown-item-meta {
+  font-size: 11px;
+  color: var(--quiet);
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-roadmap-action-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-roadmap-action-btn.danger {
+  color: var(--status-pending);
+}
+
+.app-shell.platform-mobile .mob-roadmap-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px 2px 6px;
+  min-width: 0;
+  user-select: none;
+}
+
+.app-shell.platform-mobile .mob-roadmap-title-display {
+  margin: 0;
+  color: var(--ink);
+  font-family: 'Georgia', serif;
+  font-size: clamp(1.18rem, 5vw, 1.44rem);
+  font-weight: 700;
+  line-height: 1.24;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.app-shell.platform-mobile .mob-roadmap-desc-display {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 12.5px;
+  line-height: 1.38;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Full-Bleed Edge-to-Edge & Bottom-Anchored Canvas */
+.app-shell.platform-mobile .mob-graph-shell {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: 380px;
+  margin-left: calc(-1 * clamp(12px, 3.6vw, 22px));
+  margin-right: calc(-1 * clamp(12px, 3.6vw, 22px));
+  margin-bottom: calc(-1 * (var(--mobile-nav-height) + 24px + env(safe-area-inset-bottom, 0px)));
+  border-top: 1px solid var(--line);
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  background: var(--canvas);
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile.keyboard-open .mob-graph-shell {
+  margin-bottom: -18px;
+}
+
+.app-shell.platform-mobile .mob-canvas {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  width: 100% !important;
+  touch-action: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-background {
+  touch-action: none !important;
+}
+
+/* Exact Fixed Card Geometry & Uniform 1px Border so All 8 Ports Align to 0.0px */
+.app-shell.platform-mobile .mob-canvas .edges-layer {
+  overflow: visible !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node {
+  width: 240px !important;
+  height: 156px !important;
+  min-height: 156px !important;
+  max-height: 156px !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--line) !important;
+  border-top-width: 1px !important;
+  border-radius: 8px !important;
+  padding: 14px 16px 12px !important;
+  z-index: 10 !important;
+  outline: none !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.node-elevated {
+  z-index: 45 !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.pending {
+  box-shadow: inset 0 4px 0 0 var(--status-pending), 0 6px 18px rgba(0, 0, 0, 0.14) !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.progress {
+  box-shadow: inset 0 4px 0 0 var(--status-progress), 0 6px 18px rgba(0, 0, 0, 0.14) !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.complete {
+  box-shadow: inset 0 4px 0 0 var(--status-complete), 0 6px 18px rgba(0, 0, 0, 0.14) !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.ports-visible {
+  border-color: rgba(147, 62, 45, 0.5) !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.connect-source {
+  outline: none !important;
+  border-color: var(--accent) !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.connect-target-candidate {
+  border-color: rgba(147, 62, 45, 0.45) !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.connect-target-candidate .port {
+  border-color: var(--accent) !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.node-holding {
+  transform: scale(0.975);
+}
+
+.app-shell.platform-mobile .mob-canvas .node-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .mob-canvas .node-detail {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .mob-canvas .dot-btn {
+  width: 20px !important;
+  height: 20px !important;
+  border-width: 1.5px !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .dot-btn.active {
+  box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 3px var(--ink) !important;
+  transform: scale(1.08) !important;
+}
+
+/* Unreal Engine Style Wires & Socket Pin Anchors */
+.app-shell.platform-mobile .mob-canvas .edge-casing {
+  fill: none;
+  stroke: var(--canvas);
+  stroke-width: 7px;
+  stroke-linecap: round;
+  opacity: 0.94;
+  pointer-events: none;
+}
+
+.app-shell.platform-mobile .mob-canvas .edge-path {
+  stroke: #948d83 !important;
+  stroke-width: 2.3px !important;
+  stroke-linecap: round;
+}
+
+.app-shell.platform-mobile .mob-canvas .arrow-head {
+  fill: #948d83 !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .edge-path.selected {
+  stroke: var(--accent) !important;
+  stroke-width: 3.1px !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .edge-pin-dot {
+  fill: var(--paper);
+  stroke: #948d83;
+  stroke-width: 2.2px;
+  pointer-events: none;
+}
+
+.app-shell.platform-mobile .mob-canvas .edge-pin-dot.selected,
+.app-shell.platform-mobile .mob-canvas .edge-pin-dot.drag {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2px;
+}
+
+.app-shell.platform-mobile .edge-click-target {
+  stroke-width: 30px !important;
+}
+
+/* 8 All-Around Connection Circles (Exact Perimeter Alignment Matching Reference) */
+.app-shell.platform-mobile .mob-canvas .port {
+  position: absolute !important;
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: 2.5px solid #5a554f !important;
+  box-sizing: border-box !important;
+  z-index: 30 !important;
+  margin: 0 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, background 0.14s ease !important;
+}
+
+[data-theme='dark'] .app-shell.platform-mobile .mob-canvas .port {
+  background: #f5f2eb !important;
+  border-color: #4d4944 !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.ports-hidden .port {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translate(-50%, -50%) scale(0.45) !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .canvas-node.ports-visible .port {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: translate(-50%, -50%) scale(1) !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .port.top-left,
+.app-shell.platform-mobile .mob-canvas .port.port-top-left {
+  left: -1px !important;
+  top: -1px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .port.port-top {
+  left: 50% !important;
+  top: -1px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .port.port-top-right {
+  left: calc(100% + 1px) !important;
+  top: -1px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .port.right-port {
+  left: calc(100% + 1px) !important;
+  top: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .port.port-bottom-right {
+  left: calc(100% + 1px) !important;
+  top: calc(100% + 1px) !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .port.port-bottom {
+  left: 50% !important;
+  top: calc(100% + 1px) !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .port.port-bottom-left {
+  left: -1px !important;
+  top: calc(100% + 1px) !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .port.left-port {
+  left: -1px !important;
+  top: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.app-shell.platform-mobile .mob-canvas .port.source-active,
+.app-shell.platform-mobile .mob-canvas .port:active {
+  transform: translate(-50%, -50%) scale(1.28) !important;
+  border-color: var(--accent) !important;
+  background: var(--accent) !important;
+  box-shadow: 0 0 0 4px rgba(147, 62, 45, 0.28) !important;
+}
+
+.app-shell.platform-mobile .port::after {
+  content: '';
+  position: absolute;
+  inset: -13px;
+}
+
+/* Active Connecting / Edge Selected Banner */
+.app-shell.platform-mobile .mob-canvas-live-pill {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 64px;
+  max-width: max-content;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.app-shell.platform-mobile .mob-live-pill-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-live-pill-btn.danger {
+  background: rgba(217, 83, 79, 0.14);
+  border-color: var(--status-pending);
+  color: var(--status-pending);
+}
+
+/* Right-Side Canvas Options & Info ("i") Button + Popover */
+.app-shell.platform-mobile .mob-canvas-right-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-canvas-info-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.app-shell.platform-mobile .mob-canvas-info-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.app-shell.platform-mobile .mob-canvas-info-popover {
+  width: min(280px, calc(100vw - 24px));
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: mobCanvasPopoverIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mobCanvasPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app-shell.platform-mobile .mob-canvas-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-canvas-zoom-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.app-shell.platform-mobile .mob-canvas-opt-zoom-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .mob-opt-btn {
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-opt-fit {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-shell.platform-mobile .mob-canvas-opt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .mob-opt-action-btn {
+  width: 100%;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-opt-action-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(147, 62, 45, 0.12);
+}
+
+.app-shell.platform-mobile .mob-opt-action-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.app-shell.platform-mobile .mob-opt-action-btn.danger {
+  color: var(--status-pending);
+  border-color: var(--status-pending);
+}
+
+.app-shell.platform-mobile .mob-canvas-tips-box {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .mob-canvas-tips-title {
+  margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-canvas-tips-box ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-canvas-tips-box li strong {
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-opt-export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* Export Roadmap (PNG / PDF with Zoom & Framing Preview) Modal */
+.app-shell.platform-mobile .mob-export-roadmap-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 90dvh !important;
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .mob-export-body {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.app-shell.platform-mobile .mob-export-canvas-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(185px, 28dvh, 245px);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .mob-export-preview-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  touch-action: none !important;
+  cursor: grab;
+  user-select: none;
+}
+
+.app-shell.platform-mobile .mob-export-preview-canvas:active {
+  cursor: grabbing;
+}
+
+.app-shell.platform-mobile .mob-export-preview-canvas.landscape {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1040 / 660;
+}
+
+.app-shell.platform-mobile .mob-export-preview-canvas.portrait {
+  height: 100%;
+  width: auto;
+  aspect-ratio: 760 / 1020;
+}
+
+.app-shell.platform-mobile .mob-export-drag-hint {
+  position: absolute;
+  bottom: 8px;
+  right: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.72);
+  color: #f3ede2;
+  font-size: 10px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.app-shell.platform-mobile .mob-export-pill-row {
+  display: grid;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .mob-export-pill-row.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.app-shell.platform-mobile .mob-export-pill-row.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-shell.platform-mobile .mob-export-pill {
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-export-pill.active {
+  background: rgba(147, 62, 45, 0.16);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.app-shell.platform-mobile .mob-export-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-shell.platform-mobile .mob-export-zoom-val {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-shell.platform-mobile .mob-export-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-export-step-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-export-range {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-export-dual-row {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 10px;
+}
+
+/* =========================================================
+   MOBILE FILES ("FOLDER") PAGE (Bento, Folder Strip, Cards & Viewer)
+   ========================================================= */
+.app-shell.platform-mobile .mobile-files-view {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding-bottom: 86px !important;
+}
+
+.app-shell.platform-mobile .mob-files-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-files-stat-card {
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .mob-files-stat-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-files-stat-value {
+  font-family: 'Georgia', serif;
+  font-size: clamp(1.15rem, 4.8vw, 1.4rem);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell.platform-mobile .mob-files-stat-sub {
+  font-size: 11px;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-files-folder-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .mob-files-folder-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+}
+
+.app-shell.platform-mobile .mob-folder-chip-wrap {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.app-shell.platform-mobile .mob-folder-chip-wrap.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.app-shell.platform-mobile .mob-folder-chip {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--quiet);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-folder-chip-wrap .mob-folder-chip {
+  height: 32px;
+  padding: 0 9px 0 12px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent;
+}
+
+.app-shell.platform-mobile .mob-folder-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.app-shell.platform-mobile .mob-folder-chip-wrap.active .mob-folder-chip {
+  background: transparent;
+  color: #ffffff;
+}
+
+.app-shell.platform-mobile .mob-folder-chip-del {
+  height: 32px;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid rgba(128, 120, 110, 0.22);
+  background: transparent;
+  color: var(--quiet);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-folder-chip-wrap.active .mob-folder-chip-del {
+  color: rgba(255, 255, 255, 0.9);
+  border-left-color: rgba(255, 255, 255, 0.28);
+}
+
+.app-shell.platform-mobile .mob-folder-add-icon-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-files-sort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-files-sort-select-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .mob-files-sort-select {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.app-shell.platform-mobile .mob-files-sort-select .custom-select-trigger {
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 10px !important;
+  font-size: 12.5px !important;
+}
+
+.app-shell.platform-mobile .mob-files-view-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-view-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-view-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.app-shell.platform-mobile .mob-files-empty {
+  padding: 28px 18px;
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-files-empty-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.app-shell.platform-mobile .mob-files-empty h4 {
+  margin: 0;
+  font-family: 'Georgia', serif;
+  font-size: 17px;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-files-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--quiet);
+  max-width: 290px;
+}
+
+.app-shell.platform-mobile .mob-files-upload-cta {
+  margin-top: 6px;
+  border-radius: 11px !important;
+  height: 40px;
+  padding: 0 18px !important;
+  font-weight: 700;
+}
+
+/* Mobile List & Grid File Cards */
+.app-shell.platform-mobile .mob-files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-file-list-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-files-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.app-shell.platform-mobile .mob-file-grid-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-file-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .mob-file-ext-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  border-radius: 7px;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-file-ext-badge.lg {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 11px;
+  font-size: 10.5px;
+}
+
+.app-shell.platform-mobile .mob-file-folder-pill {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--quiet);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 96px;
+}
+
+.app-shell.platform-mobile .mob-file-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .mob-file-row-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.app-shell.platform-mobile .mob-file-name {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-shell.platform-mobile .mob-file-type-label,
+.app-shell.platform-mobile .mob-file-row-meta {
+  font-size: 11px;
+  color: var(--quiet);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.app-shell.platform-mobile .mob-file-type-text {
+  color: var(--ink);
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.app-shell.platform-mobile .mob-file-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .mob-file-size {
+  font-size: 11px;
+  color: var(--quiet);
+  font-weight: 600;
+}
+
+.app-shell.platform-mobile .mob-file-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-file-icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-file-icon-btn.danger {
+  color: var(--status-pending);
+}
+
+/* Upload Modal Dropzone */
+.app-shell.platform-mobile .mob-upload-dropzone {
+  padding: 20px 14px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--accent);
+  background: rgba(147, 62, 45, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: opacity 0.16s ease, border-color 0.16s ease;
+}
+
+.app-shell.platform-mobile .mob-upload-dropzone.disabled {
+  border-color: var(--line);
+  background: var(--canvas);
+  opacity: 0.78;
+}
+
+.app-shell.platform-mobile .mob-no-folder-hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-upload-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.app-shell.platform-mobile .mob-upload-dropzone strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-upload-dropzone span {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-offline-storage-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--quiet);
+  line-height: 1.4;
+}
+
+/* Mobile Document Viewer Studio */
+.app-shell.platform-mobile .document-studio-backdrop {
+  z-index: 2150 !important;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.app-shell.platform-mobile .document-studio-container.full-width-studio {
+  width: 100% !important;
+  max-width: 96vw !important;
+  height: 90dvh !important;
+  max-height: 90dvh !important;
+  border-radius: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.app-shell.platform-mobile .studio-header {
+  padding: 14px 16px 10px !important;
+}
+
+.app-shell.platform-mobile .studio-filename {
+  font-size: 16px !important;
+  word-break: break-word !important;
+}
+
+.app-shell.platform-mobile .studio-sub-toolbar {
+  padding: 8px 16px !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+.app-shell.platform-mobile .studio-tool-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+.app-shell.platform-mobile .mob-studio-save-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 36px !important;
+  border-radius: 9px !important;
+  flex-shrink: 0 !important;
+}
+
+.app-shell.platform-mobile .mob-studio-cat-select {
+  min-width: 110px !important;
+  max-width: 150px !important;
+}
+
+.app-shell.platform-mobile .mob-studio-cat-select .custom-select-trigger {
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+}
+
+.app-shell.platform-mobile .studio-body.full-width-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 12px !important;
+}
+
+.app-shell.platform-mobile .mob-pdf-card {
+  margin: auto;
+  padding: 26px 18px;
+  max-width: 340px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.app-shell.platform-mobile .mob-pdf-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: #e63946;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-shell.platform-mobile .mob-pdf-card h3 {
+  margin: 0;
+  font-size: 16px;
+  word-break: break-word;
+}
+
+.app-shell.platform-mobile .mob-pdf-card p {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .spreadsheet-grid-viewport {
+  max-height: 56dvh !important;
+  overflow: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+.app-shell.platform-mobile .docx-page-sheet {
+  padding: 16px !important;
+  border-radius: 10px !important;
+}
+
+.app-shell.platform-mobile .pptx-slide-canvas {
+  min-height: 220px !important;
+  padding: 16px !important;
+}
+
+/* =========================================================
+   MOBILE TODAY PAGE (Date Hero, Main Focus Timer, Active Queue & Rituals)
+   ========================================================= */
+.app-shell.platform-mobile .mobile-today-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 24px !important;
+}
+
+.app-shell.platform-mobile .mob-today-hero {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 2px 2px 14px !important;
+  margin-bottom: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+
+.app-shell.platform-mobile .mob-today-date-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-shell.platform-mobile .mob-today-date-col .day-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-today-date-col .day-number {
+  font-family: 'Georgia', serif;
+  font-size: clamp(2.4rem, 11vw, 3.1rem);
+  line-height: 0.96;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.app-shell.platform-mobile .mob-today-date-col .month-year {
+  font-family: 'Georgia', serif;
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.app-shell.platform-mobile .mob-today-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 2px;
+}
+
+.app-shell.platform-mobile .mob-today-stats b {
+  font-family: 'Georgia', serif;
+  font-size: 15.5px;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-today-stats small {
+  font-size: 11px;
+  color: var(--quiet);
+}
+
+/* Unified Clean Card Surface */
+.app-shell.platform-mobile .mob-today-card {
+  padding: 15px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Shared Check Button */
+.app-shell.platform-mobile .mob-check-btn {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1.8px solid var(--line);
+  background: var(--canvas);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.app-shell.platform-mobile .mob-check-btn.sm {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  border-radius: 6px;
+}
+
+.app-shell.platform-mobile .mob-check-btn.checked {
+  background: var(--status-complete);
+  border-color: var(--status-complete);
+}
+
+.app-shell.platform-mobile .mob-check-btn:active {
+  transform: scale(0.9);
+}
+
+.app-shell.platform-mobile .mob-today-icon-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-today-icon-btn.sm {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  border-radius: 8px;
+}
+
+.app-shell.platform-mobile .mob-today-icon-btn.danger {
+  color: var(--status-pending);
+}
+
+/* Main Focus Section */
+.app-shell.platform-mobile .mob-focus-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-shell.platform-mobile .mob-focus-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .mob-focus-title {
+  margin: 0;
+  font-family: 'Georgia', serif;
+  font-size: clamp(1.1rem, 4.6vw, 1.32rem);
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.app-shell.platform-mobile .mob-focus-title.completed {
+  text-decoration: line-through;
+  color: var(--quiet);
+  opacity: 0.72;
+}
+
+.app-shell.platform-mobile .mob-focus-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-focus-edit-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+  padding: 0 12px;
+}
+
+.app-shell.platform-mobile .mob-focus-save-btn {
+  height: 40px;
+  padding: 0 14px !important;
+  border-radius: 10px !important;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-focus-timer-box {
+  padding: 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-shell.platform-mobile .mob-timer-clock-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-timer-digits {
+  font-family: 'Georgia', serif;
+  font-size: clamp(2rem, 8.5vw, 2.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  line-height: 1.05;
+}
+
+.app-shell.platform-mobile .mob-timer-sub {
+  font-size: 11px;
+  color: var(--quiet);
+  font-weight: 500;
+}
+
+.app-shell.platform-mobile .mob-timer-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-timer-primary-btn {
+  flex: 1.45 1 0;
+  height: 42px;
+  border-radius: 11px;
+  border: 0;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-timer-primary-btn.running {
+  background: #2f855a;
+}
+
+.app-shell.platform-mobile .mob-timer-secondary-btn {
+  flex: 1 1 0;
+  height: 42px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-timer-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-shell.platform-mobile .mob-timer-input-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.app-shell.platform-mobile .mob-timer-num-input {
+  width: 68px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.app-shell.platform-mobile .mob-timer-unit {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--quiet);
+  margin-right: 4px;
+}
+
+.app-shell.platform-mobile .mob-timer-presets {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.app-shell.platform-mobile .mob-timer-preset-pill {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-timer-preset-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.app-shell.platform-mobile .mob-timer-edit-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-timer-action-btn {
+  flex: 1 1 0;
+  height: 38px;
+  border-radius: 10px !important;
+}
+
+/* Section Headers */
+.app-shell.platform-mobile .mob-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.app-shell.platform-mobile .mob-section-head .eyebrow {
+  margin: 0 0 2px;
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-section-head h2 {
+  margin: 0;
+  font-family: 'Georgia', serif;
+  font-size: 18px;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.app-shell.platform-mobile .mob-section-link-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* Quick Capture Bar inside Active Focus Queue */
+.app-shell.platform-mobile .mob-quick-capture {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .mob-quick-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+  padding: 0 11px;
+}
+
+.app-shell.platform-mobile .mob-quick-priority {
+  min-width: 78px !important;
+  flex: 0 0 auto;
+}
+
+.app-shell.platform-mobile .mob-quick-priority .custom-select-trigger {
+  height: 38px !important;
+  min-height: 38px !important;
+  border-radius: 10px !important;
+  padding: 0 8px !important;
+  font-size: 12px !important;
+}
+
+.app-shell.platform-mobile .mob-quick-add-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Active Task Cards (Matches TasksPage Pill Design) */
+.app-shell.platform-mobile .mob-today-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.app-shell.platform-mobile .mob-today-task-card {
+  padding: 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-today-task-title {
+  margin: 0;
+  font-family: 'Georgia', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.32;
+  word-break: break-word;
+}
+
+.app-shell.platform-mobile .mob-today-task-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .mob-today-queue-empty {
+  padding: 14px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-shell.platform-mobile .mob-today-queue-empty p {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.app-shell.platform-mobile .mob-today-queue-empty span {
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+/* Redesigned Clean Daily Routine Checkpoints */
+.app-shell.platform-mobile .mob-routine-head-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-routine-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.app-shell.platform-mobile .mob-routines-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell.platform-mobile .mob-routine-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+  border-top: 1px solid var(--line);
+}
+
+.app-shell.platform-mobile .mob-routine-row:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.app-shell.platform-mobile .mob-routine-row:last-child {
+  padding-bottom: 2px;
+}
+
+.app-shell.platform-mobile .mob-routine-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.app-shell.platform-mobile .mob-routine-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.app-shell.platform-mobile .mob-routine-row.done .mob-routine-label {
+  text-decoration: line-through;
+  color: var(--quiet);
+  opacity: 0.7;
+}
+
+.app-shell.platform-mobile .mob-routine-cat {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-routine-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-routine-form {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-shell.platform-mobile .mob-routine-form-input,
+.app-shell.platform-mobile .mob-routine-form-cat {
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+
+.app-shell.platform-mobile .mob-routine-form-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-shell.platform-mobile .mob-routine-form-cat {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.app-shell.platform-mobile .mob-routine-form-btn {
+  height: 36px;
+  padding: 0 12px !important;
+  border-radius: 9px !important;
+  flex-shrink: 0;
+}
+
+.app-shell.platform-mobile .mob-today-empty-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--quiet);
+}
+
+.app-shell.platform-mobile .mob-today-roadmap-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--quiet);
+}

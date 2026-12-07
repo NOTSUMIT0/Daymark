@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { RoadmapNode, NodeStatus, NodeLink } from '../types';
 import { DialogOptions } from './AppDialogModal';
+import { showCautionToast } from '../utils/toast';
 
 interface NodeEditorModalProps {
   node: RoadmapNode;
@@ -9,6 +10,7 @@ interface NodeEditorModalProps {
   onDelete: (id: string) => void;
   onClose: () => void;
   onShowDialog?: (opts: Omit<DialogOptions, 'isOpen'>) => void;
+  isMobile?: boolean;
 }
 
 export function NodeEditorModal({
@@ -17,7 +19,8 @@ export function NodeEditorModal({
   onSave,
   onDelete,
   onClose,
-  onShowDialog
+  onShowDialog,
+  isMobile = false
 }: NodeEditorModalProps) {
   const [title, setTitle] = useState(node.title);
   const [detail, setDetail] = useState(node.detail);
@@ -35,6 +38,7 @@ export function NodeEditorModal({
       setLinks(links.filter((l) => getTargetId(l) !== targetId));
     } else {
       if (links.length >= 4) {
+        showCautionToast('Maximum 4 outgoing links allowed per milestone');
         return;
       }
 
@@ -43,7 +47,10 @@ export function NodeEditorModal({
   };
 
   const handleSave = () => {
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      showCautionToast('Please enter a milestone title');
+      return;
+    }
     onSave({
       ...node,
       title: title.trim(),
@@ -88,7 +95,7 @@ export function NodeEditorModal({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Design System Pass"
-            autoFocus
+            autoFocus={!isMobile}
           />
         </label>
 

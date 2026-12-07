@@ -45,7 +45,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Build unified search results list
+  // Build unified search results list with multi-token smart matching
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matchesTokens = (haystack: string) =>
+    tokens.length === 0 || tokens.every((t) => haystack.includes(t));
+
   const results: SearchResultItem[] = [];
 
   // 1. Navigation Shortcuts
@@ -60,7 +64,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   ];
 
   navItems.forEach((nav) => {
-    if (!query || nav.label.toLowerCase().includes(query.toLowerCase()) || nav.page.toLowerCase().includes(query.toLowerCase())) {
+    if (matchesTokens(`${nav.label} ${nav.page}`.toLowerCase())) {
       results.push({
         id: `nav-${nav.page}`,
         type: 'navigation',
@@ -76,8 +80,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   // 2. Search Tasks
   tasks.forEach((t) => {
-    const text = `${t.title} ${t.detail || ''} ${t.category || ''}`.toLowerCase();
-    if (!query || text.includes(query.toLowerCase())) {
+    const text = `${t.title} ${t.detail || ''} ${t.category || ''} ${t.priority} ${t.status} ${t.dueDate || ''}`.toLowerCase();
+    if (matchesTokens(text)) {
       results.push({
         id: `task-${t.id}`,
         type: 'task',
@@ -94,13 +98,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   // 3. Search Notes
   notes.forEach((n) => {
-    const text = `${n.title} ${n.content || ''}`.toLowerCase();
-    if (!query || text.includes(query.toLowerCase())) {
+    const cleanBody = (n.content || '').replace(/<[^>]*>/g, ' ');
+    const text = `${n.title} ${cleanBody}`.toLowerCase();
+    if (matchesTokens(text)) {
       results.push({
         id: `note-${n.id}`,
         type: 'note',
         title: n.title || 'Untitled Note',
-        subtitle: n.content ? (n.content.replace(/<[^>]*>/g, '').slice(0, 75) + '...') : 'Empty note content',
+        subtitle: cleanBody.trim() ? cleanBody.trim().slice(0, 75) + '...' : 'Empty note content',
         badge: 'NOTE',
         action: () => {
           onNavigate('Notes');
@@ -110,10 +115,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     }
   });
 
-  // 4. Search Roadmaps
+  // 4. Search Roadmaps (including node titles)
   roadmaps.forEach((r) => {
-    const text = `${r.title} ${r.description || ''}`.toLowerCase();
-    if (!query || text.includes(query.toLowerCase())) {
+    const nodeText = (r.nodes || []).map((n) => `${n.title} ${n.detail}`).join(' ');
+    const text = `${r.title} ${r.description || ''} ${nodeText}`.toLowerCase();
+    if (matchesTokens(text)) {
       results.push({
         id: `roadmap-${r.id}`,
         type: 'roadmap',
@@ -130,8 +136,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   // 5. Search Files
   files.forEach((f) => {
-    const text = `${f.name} ${f.category || ''} ${f.type || ''}`.toLowerCase();
-    if (!query || text.includes(query.toLowerCase())) {
+    const text = `${f.name} ${f.category || ''} ${f.extension || ''} ${f.type || ''}`.toLowerCase();
+    if (matchesTokens(text)) {
       results.push({
         id: `file-${f.id}`,
         type: 'file',

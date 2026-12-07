@@ -5,9 +5,25 @@ interface HeaderProps {
   onOpenSearch?: () => void;
   onOpenSettings?: () => void;
   onBack?: () => void;
+  minimalMobileHeader?: boolean;
+  hasMobileBackOverride?: boolean;
+  mobileInfoButton?: {
+    onClick: () => void;
+    active?: boolean;
+  } | null;
 }
 
-export function Header({ page, onActionClick, actionLabel, onOpenSearch, onOpenSettings, onBack }: HeaderProps) {
+export function Header({
+  page,
+  onActionClick,
+  actionLabel,
+  onOpenSearch,
+  onOpenSettings,
+  onBack,
+  minimalMobileHeader = false,
+  hasMobileBackOverride = false,
+  mobileInfoButton = null
+}: HeaderProps) {
   const handleBackNavigation = () => {
     if (onBack) {
       onBack();
@@ -38,16 +54,17 @@ export function Header({ page, onActionClick, actionLabel, onOpenSearch, onOpenS
   };
 
   const isTodayPage = page.toLowerCase() === 'today';
+  const showBackBtn = !isTodayPage || hasMobileBackOverride;
 
   return (
-    <header className="topbar">
+    <header className={`topbar ${minimalMobileHeader ? 'topbar-mobile-minimal' : ''}`}>
       <div className="header-title-container">
-        {!isTodayPage && (
+        {showBackBtn && (
           <button
             type="button"
             className="header-mobile-back-btn"
             onClick={handleBackNavigation}
-            title="Go back to previous page"
+            title="Go back"
             aria-label="Back"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -55,14 +72,38 @@ export function Header({ page, onActionClick, actionLabel, onOpenSearch, onOpenS
             </svg>
           </button>
         )}
-        <div className="header-text-group">
-          <p className="eyebrow">DAYMARK — {page.toUpperCase()}</p>
-          <h1>{getSubheading()}</h1>
-        </div>
+        {!minimalMobileHeader && (
+          <div className="header-text-group">
+            <p className="eyebrow">DAYMARK — {page.toUpperCase()}</p>
+            <h1>{getSubheading()}</h1>
+          </div>
+        )}
       </div>
+
+      {minimalMobileHeader && (
+        <div className="mobile-header-center-title" aria-live="polite">
+          <span>{page}</span>
+        </div>
+      )}
 
 
       <div className="header-actions-row" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {mobileInfoButton && (
+          <button
+            type="button"
+            className={`quiet-button header-info-trigger ${mobileInfoButton.active ? 'active' : ''}`}
+            onClick={mobileInfoButton.onClick}
+            title="Note Info"
+            aria-label="Note Info"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+          </button>
+        )}
+
         {onOpenSettings && (
           <button
             type="button"

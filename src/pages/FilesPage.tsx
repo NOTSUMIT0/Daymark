@@ -5,6 +5,7 @@ import { FileItem } from '../types';
 import { CustomSelect } from '../components/CustomSelect';
 import { DialogOptions } from '../components/AppDialogModal';
 import { downloadFileWithLocationPicker } from '../utils/storage';
+import { showCautionToast } from '../utils/toast';
 
 interface FilesPageProps {
   files: FileItem[];
@@ -12,75 +13,190 @@ interface FilesPageProps {
   onUpdateFile?: (file: FileItem) => void;
   onDeleteFile: (id: string) => void;
   onShowDialog?: (opts: Omit<DialogOptions, 'isOpen'>) => void;
+  isMobile?: boolean;
 }
 
 const DEFAULT_CATEGORIES = ['Architecture', 'Design', 'Security', 'General'];
 
-export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShowDialog }: FilesPageProps) {
+const TEXT_EXTENSIONS = [
+  'md',
+  'txt',
+  'json',
+  'js',
+  'ts',
+  'jsx',
+  'tsx',
+  'css',
+  'html',
+  'py',
+  'java',
+  'c',
+  'cpp',
+  'sql',
+  'yaml',
+  'yml',
+  'xml',
+  'log'
+];
+
+function inferExtension(filename: string, mime: string): string {
+  const fromName = filename.includes('.') ? filename.split('.').pop()?.toLowerCase() || '' : '';
+  if (fromName) return fromName;
+  const m = (mime || '').toLowerCase();
+  if (m.includes('pdf')) return 'pdf';
+  if (m.includes('spreadsheetml') || m.includes('excel')) return 'xlsx';
+  if (m.includes('csv')) return 'csv';
+  if (m.includes('wordprocessingml')) return 'docx';
+  if (m.includes('msword')) return 'doc';
+  if (m.includes('presentationml')) return 'pptx';
+  if (m.includes('powerpoint')) return 'ppt';
+  if (m.startsWith('text/plain')) return 'txt';
+  if (m.startsWith('image/png')) return 'png';
+  if (m.startsWith('image/jpeg')) return 'jpg';
+  if (m.startsWith('image/webp')) return 'webp';
+  return '';
+}
+
+export function FilesPage({
+  files,
+  onAddFile,
+  onUpdateFile,
+  onDeleteFile,
+  onShowDialog,
+  isMobile = false
+}: FilesPageProps) {
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name' | 'size'>('newest');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(isMobile ? 'list' : 'grid');
 
-  // Custom User Categories State
+  // Custom User Categories / Folders State
+  // Mobile starts completely clean ([]) so the user creates only their own folders.
+  const folderStorageKey = isMobile ? 'daymark.mobileFileFolders' : 'daymark.fileCategories';
   const [categories, setCategories] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem('daymark.fileCategories');
+      const raw = localStorage.getItem(folderStorageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) {
+          return isMobile ? parsed : parsed.length > 0 ? parsed : DEFAULT_CATEGORIES;
+        }
       }
     } catch {}
-    return DEFAULT_CATEGORIES;
+    return isMobile ? [] : DEFAULT_CATEGORIES;
   });
 
   const [isCreatingCategory, setIsCreatingCategory] = useState(false);
   const [newCatName, setNewCatName] = useState('');
 
+  // Inline Folder Creator inside Mobile Upload Modal
+  const [showInlineFolderInput, setShowInlineFolderInput] = useState(false);
+  const [inlineFolderName, setInlineFolderName] = useState('');
+
   // Upload Modal & File State
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('General');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedCategory, setSelectedCategory] = useState(() => (isMobile ? '' : 'General'));
   const dropzoneInputRef = useRef<HTMLInputElement>(null);
 
   // Document Viewer & Canvas Annotator Modal State
   const [viewerFile, setViewerFile] = useState<FileItem | null>(null);
 
-  // Sync Categories to localStorage
+  // Sync Categories / Folders to localStorage
   useEffect(() => {
-    localStorage.setItem('daymark.fileCategories', JSON.stringify(categories));
-  }, [categories]);
+    localStorage.setItem(folderStorageKey, JSON.stringify(categories));
+  }, [categories, folderStorageKey]);
 
-  // Handle Category Creation
-  const handleAddCategory = (e: React.FormEvent) => {
-    e.preventDefault();
+  const openUploadModalRef = useRef<() => void>(() => {});
+  openUploadModalRef.current = () => {
+    if (isMobile) {
+      const preferred =
+        categoryFilter !== 'All' && categories.includes(categoryFilter)
+          ? categoryFilter
+          : categories[0] || '';
+      setSelectedCategory(preferred);
+      setShowInlineFolderInput(categories.length === 0);
+      setInlineFolderName('');
+    } else if (categoryFilter !== 'All') {
+      setSelectedCategory(categoryFilter);
+    }
+    setShowUploadModal(true);
+  };
+
+  useEffect(() => {
+    if (!isMobile) return;
+    const handleFabAdd = (e: Event) => {
+      const detail = (e as CustomEvent<{ page?: string }>).detail;
+      if (detail?.page === 'Files') {
+        openUploadModalRef.current();
+      }
+    };
+    window.addEventListener('daymark:mobile-fab-add', handleFabAdd);
+    return () => window.removeEventListener('daymark:mobile-fab-add', handleFabAdd);
+  }, [isMobile]);
+
+  // Handle Category / Folder Creation
+  const handleAddCategory = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     const trimmed = newCatName.trim();
-    if (!trimmed) return;
-    if (!categories.map((c) => c.toLowerCase()).includes(trimmed.toLowerCase())) {
+    if (!trimmed) {
+      showCautionToast('Please enter a folder name');
+      return;
+    }
+    const existing = categories.find((c) => c.toLowerCase() === trimmed.toLowerCase());
+    const finalName = existing || trimmed;
+    if (!existing) {
       setCategories((prev) => [...prev, trimmed]);
     }
     setNewCatName('');
     setIsCreatingCategory(false);
-    setCategoryFilter(trimmed);
+    setCategoryFilter(finalName);
+    setSelectedCategory(finalName);
+  };
+
+  const handleAddInlineFolder = () => {
+    const trimmed = inlineFolderName.trim();
+    if (!trimmed) {
+      showCautionToast('Please enter a folder name');
+      return;
+    }
+    const existing = categories.find((c) => c.toLowerCase() === trimmed.toLowerCase());
+    const finalName = existing || trimmed;
+    if (!existing) {
+      setCategories((prev) => [...prev, trimmed]);
+    }
+    setSelectedCategory(finalName);
+    setInlineFolderName('');
+    setShowInlineFolderInput(false);
+  };
+
+  const handleMobilePickAttempt = () => {
+    if (!selectedCategory || !categories.includes(selectedCategory)) {
+      showCautionToast('Please create and select a folder first');
+      setShowInlineFolderInput(true);
+      return;
+    }
+    dropzoneInputRef.current?.click();
   };
 
   const handleDeleteCategory = (catToDelete: string) => {
-    if (DEFAULT_CATEGORIES.includes(catToDelete)) return;
+    if (!isMobile && DEFAULT_CATEGORIES.includes(catToDelete)) return;
+    const executeDelete = () => {
+      const remaining = categories.filter((c) => c !== catToDelete);
+      setCategories(remaining);
+      if (categoryFilter === catToDelete) setCategoryFilter('All');
+      if (selectedCategory === catToDelete) setSelectedCategory(remaining[0] || '');
+    };
     if (onShowDialog) {
       onShowDialog({
-        title: 'Delete Category',
-        message: `Are you sure you want to delete custom category "${catToDelete}"?`,
+        title: 'Delete Folder',
+        message: `Are you sure you want to delete folder "${catToDelete}"?`,
         type: 'danger',
-        confirmLabel: 'Delete Category',
+        confirmLabel: 'Delete Folder',
         cancelLabel: 'Cancel',
-        onConfirm: () => {
-          setCategories((prev) => prev.filter((c) => c !== catToDelete));
-          if (categoryFilter === catToDelete) setCategoryFilter('All');
-        }
+        onConfirm: executeDelete
       });
     } else {
-      setCategories((prev) => prev.filter((c) => c !== catToDelete));
-      if (categoryFilter === catToDelete) setCategoryFilter('All');
+      executeDelete();
     }
   };
 
@@ -93,22 +209,28 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   };
 
-  // Upload Handler with Automatic Metadata Extraction
+  // Upload Handler with Automatic Metadata Extraction & Offline Local Storage
   const processUploadedFiles = (fileList: FileList | File[]) => {
-    Array.from(fileList).forEach((file) => {
-      const ext = file.name.split('.').pop()?.toLowerCase() || '';
-      const formattedSize = formatBytes(file.size);
+    const incoming = Array.from(fileList);
+    if (incoming.length === 0) return;
 
-      // Is text/code file?
-      const isText =
-        file.type.startsWith('text/') ||
-        ['md', 'txt', 'json', 'js', 'ts', 'jsx', 'tsx', 'css', 'html', 'py', 'java', 'c', 'cpp'].includes(ext);
+    let completed = 0;
+    const total = incoming.length;
+
+    incoming.forEach((file) => {
+      const ext = inferExtension(file.name, file.type);
+      const formattedSize = formatBytes(file.size);
+      const isText = file.type.startsWith('text/') || TEXT_EXTENSIONS.includes(ext);
 
       const reader = new FileReader();
 
+      reader.onerror = () => {
+        showCautionToast(`Could not read "${file.name}" from device storage`, 'error');
+      };
+
       if (isText) {
         reader.onload = (event) => {
-          const text = event.target?.result as string;
+          const text = (event.target?.result as string) || '';
           onAddFile({
             name: file.name,
             size: formattedSize,
@@ -119,6 +241,13 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
             textContent: text,
             dataUrl: undefined
           });
+          completed += 1;
+          if (completed === total && isMobile) {
+            showCautionToast(
+              total === 1 ? `Saved "${file.name}" to device` : `Saved ${total} files to device`,
+              'success'
+            );
+          }
         };
         reader.readAsText(file);
       } else {
@@ -131,8 +260,15 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
             category: selectedCategory,
             type: file.type || 'application/octet-stream',
             extension: ext,
-            dataUrl: dataUrl
+            dataUrl
           });
+          completed += 1;
+          if (completed === total && isMobile) {
+            showCautionToast(
+              total === 1 ? `Saved "${file.name}" to device` : `Saved ${total} files to device`,
+              'success'
+            );
+          }
         };
         reader.readAsDataURL(file);
       }
@@ -144,7 +280,8 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
   // Trigger Native Mobile File Download / Location Picker
   const downloadFileItem = (item: FileItem) => {
     const payload = item.dataUrl || item.textContent || '';
-    const mime = item.type || (item.name.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
+    const mime =
+      item.type || (item.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
     downloadFileWithLocationPicker(item.name, payload, mime);
   };
 
@@ -155,13 +292,72 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
     }
   };
 
-  // Filtered & Sorted Files
+  // Extension Badge & Document Type Metadata Helper
+  const getFileBadgeIcon = (ext?: string, type?: string) => {
+    const cleanExt = (ext || '').toLowerCase();
+    const mime = (type || '').toLowerCase();
+    if (cleanExt === 'pdf' || mime.includes('pdf')) {
+      return { label: 'PDF', typeName: 'PDF Document', color: '#e63946' };
+    }
+    if (['xlsx', 'xls', 'ods'].includes(cleanExt) || mime.includes('excel') || mime.includes('spreadsheetml')) {
+      return {
+        label: cleanExt === 'xls' ? 'XLS' : 'XLSX',
+        typeName: 'Excel Sheet',
+        color: '#2f855a'
+      };
+    }
+    if (['csv', 'tsv'].includes(cleanExt) || mime.includes('csv')) {
+      return { label: 'CSV', typeName: 'CSV Sheet', color: '#2f855a' };
+    }
+    if (['docx', 'doc', 'rtf'].includes(cleanExt) || mime.includes('word')) {
+      return {
+        label: cleanExt === 'doc' ? 'DOC' : 'DOCX',
+        typeName: 'Word Document',
+        color: '#3b82f6'
+      };
+    }
+    if (['pptx', 'ppt', 'odp'].includes(cleanExt) || mime.includes('presentation') || mime.includes('powerpoint')) {
+      return {
+        label: cleanExt === 'ppt' ? 'PPT' : 'PPTX',
+        typeName: 'PowerPoint Slides',
+        color: '#d97706'
+      };
+    }
+    if (['png', 'jpg', 'jpeg', 'svg', 'gif', 'webp', 'bmp'].includes(cleanExt) || mime.startsWith('image/')) {
+      return {
+        label: cleanExt ? cleanExt.toUpperCase().slice(0, 4) : 'IMG',
+        typeName: 'Image',
+        color: '#0d9488'
+      };
+    }
+    if (['zip', 'rar', '7z', 'tar', 'gz'].includes(cleanExt)) {
+      return { label: 'ZIP', typeName: 'Archive', color: '#d97757' };
+    }
+    if (['md'].includes(cleanExt)) {
+      return { label: 'MD', typeName: 'Markdown Doc', color: '#8b5cf6' };
+    }
+    if (['txt', 'log'].includes(cleanExt) || mime === 'text/plain') {
+      return { label: 'TXT', typeName: 'Text File', color: '#6b7280' };
+    }
+    if (['js', 'ts', 'jsx', 'tsx', 'json', 'py', 'html', 'css', 'java', 'c', 'cpp', 'sql', 'yaml', 'yml', 'xml'].includes(cleanExt)) {
+      return { label: cleanExt.toUpperCase().slice(0, 4), typeName: 'Code / Data', color: '#e76f51' };
+    }
+    return {
+      label: cleanExt ? cleanExt.toUpperCase().slice(0, 4) : 'FILE',
+      typeName: 'Document',
+      color: '#8a8075'
+    };
+  };
+
+  // Filtered & Sorted Files (Multi-token Search across name, extension, document type, folder)
+  const searchTokens = searchTerm.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filteredFiles = files.filter((f) => {
     const matchesCat = categoryFilter === 'All' || f.category.toLowerCase() === categoryFilter.toLowerCase();
-    const matchesSearch =
-      f.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (f.extension && f.extension.toLowerCase().includes(searchTerm.toLowerCase()));
-    return matchesCat && matchesSearch;
+    if (!matchesCat) return false;
+    if (searchTokens.length === 0) return true;
+    const meta = getFileBadgeIcon(f.extension, f.type);
+    const haystack = `${f.name} ${f.extension || ''} ${meta.label} ${meta.typeName} ${f.category}`.toLowerCase();
+    return searchTokens.every((tok) => haystack.includes(tok));
   });
 
   const sortedFiles = [...filteredFiles].sort((a, b) => {
@@ -184,25 +380,522 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
     return num;
   };
 
-  // Calculate Total Storage Stats
   const totalSizeBytes = files.reduce((acc, f) => acc + parseSizeBytes(f), 0);
   const totalStorageFormatted = formatBytes(totalSizeBytes);
 
-  // Extension Badge Helper
-  const getFileBadgeIcon = (ext?: string, type?: string) => {
-    const cleanExt = (ext || '').toLowerCase();
-    if (cleanExt === 'pdf') return { label: 'PDF', color: '#e63946' };
-    if (['png', 'jpg', 'jpeg', 'svg', 'gif', 'webp'].includes(cleanExt) || type?.startsWith('image/'))
-      return { label: 'IMG', color: '#2a9d8f' };
-    if (['zip', 'rar', '7z', 'tar', 'gz'].includes(cleanExt))
-      return { label: 'ZIP', color: '#f4a261' };
-    if (['md', 'txt', 'doc', 'docx'].includes(cleanExt))
-      return { label: 'DOC', color: '#457b9d' };
-    if (['js', 'ts', 'jsx', 'tsx', 'json', 'py', 'html', 'css'].includes(cleanExt))
-      return { label: 'CODE', color: '#e76f51' };
-    return { label: 'FILE', color: '#8a8075' };
+  const confirmDeleteFile = (f: FileItem) => {
+    if (onShowDialog) {
+      onShowDialog({
+        title: 'Delete File',
+        message: `Remove "${f.name}" from local device storage?`,
+        type: 'danger',
+        confirmLabel: 'Delete File',
+        cancelLabel: 'Cancel',
+        onConfirm: () => onDeleteFile(f.id)
+      });
+    } else {
+      onDeleteFile(f.id);
+    }
   };
 
+  // =========================================================================
+  // DEDICATED MOBILE FILES ("FOLDER") UI
+  // =========================================================================
+  if (isMobile) {
+    return (
+      <section className="page files-page mobile-files-view">
+        {/* Compact Bento Overview Strip */}
+        <div className="mob-files-bento">
+          <div className="mob-files-stat-card">
+            <span className="mob-files-stat-label">DOCUMENTS</span>
+            <strong className="mob-files-stat-value">{files.length}</strong>
+            <span className="mob-files-stat-sub">Stored offline</span>
+          </div>
+          <div className="mob-files-stat-card">
+            <span className="mob-files-stat-label">DEVICE STORAGE</span>
+            <strong className="mob-files-stat-value">{totalStorageFormatted}</strong>
+            <span className="mob-files-stat-sub">{categories.length} folders</span>
+          </div>
+        </div>
+
+        {/* Full-Width Search Pill */}
+        <div className="obs-search-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="text"
+            className="obs-search-input"
+            placeholder="Search PDF, Excel, Word, PowerPoint, text..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              className="obs-search-clear"
+              onClick={() => setSearchTerm('')}
+              aria-label="Clear search"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        {/* Wrapped Folder Pills Strip + Add Folder Icon Button */}
+        <div className="mob-files-folder-bar">
+          <div className="mob-files-folder-strip">
+            <button
+              type="button"
+              className={`mob-folder-chip ${categoryFilter === 'All' ? 'active' : ''}`}
+              onClick={() => setCategoryFilter('All')}
+            >
+              All ({files.length})
+            </button>
+            {categories.map((cat) => {
+              const count = files.filter((f) => f.category.toLowerCase() === cat.toLowerCase()).length;
+              const isActive = categoryFilter === cat;
+              return (
+                <div key={cat} className={`mob-folder-chip-wrap ${isActive ? 'active' : ''}`}>
+                  <button
+                    type="button"
+                    className={`mob-folder-chip ${isActive ? 'active' : ''}`}
+                    onClick={() => setCategoryFilter(cat)}
+                  >
+                    {cat} ({count})
+                  </button>
+                  <button
+                    type="button"
+                    className="mob-folder-chip-del"
+                    onClick={() => handleDeleteCategory(cat)}
+                    aria-label={`Delete folder ${cat}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className="mob-folder-add-icon-btn"
+            onClick={() => {
+              setNewCatName('');
+              setIsCreatingCategory(true);
+            }}
+            aria-label="Create new folder"
+            title="New Folder"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              <line x1="12" y1="11" x2="12" y2="17" />
+              <line x1="9" y1="14" x2="15" y2="14" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Sort & View Mode Toolbar */}
+        <div className="mob-files-sort-row">
+          <div className="mob-files-sort-select-wrap">
+            <CustomSelect
+              className="sort-select-custom mob-files-sort-select"
+              value={sortBy}
+              options={[
+                { value: 'newest', label: 'Newest First' },
+                { value: 'oldest', label: 'Oldest First' },
+                { value: 'name', label: 'Name (A–Z)' },
+                { value: 'size', label: 'Size (Largest)' }
+              ]}
+              onChange={(val) => setSortBy(val as any)}
+            />
+          </div>
+
+          <div className="mob-files-view-toggle">
+            <button
+              type="button"
+              className={`mob-view-btn ${viewMode === 'list' ? 'active' : ''}`}
+              onClick={() => setViewMode('list')}
+              aria-label="List view"
+              title="List view"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <circle cx="4" cy="6" r="1" fill="currentColor" />
+                <circle cx="4" cy="12" r="1" fill="currentColor" />
+                <circle cx="4" cy="18" r="1" fill="currentColor" />
+              </svg>
+              <span>List</span>
+            </button>
+            <button
+              type="button"
+              className={`mob-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+              onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
+              title="Grid view"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              <span>Grid</span>
+            </button>
+          </div>
+        </div>
+
+        {/* File Feed */}
+        {sortedFiles.length === 0 ? (
+          <div className="mob-files-empty">
+            <div className="mob-files-empty-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+            </div>
+            <h4>{files.length === 0 ? 'No files stored yet' : 'No matching files'}</h4>
+            <p>
+              Upload PDF, Excel, Word, PowerPoint, Text, or Images. Everything stays privately in mobile storage with no server.
+            </p>
+            <button
+              type="button"
+              className="primary-button mob-files-upload-cta"
+              onClick={() => openUploadModalRef.current()}
+            >
+              Upload Document
+            </button>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="mob-files-grid">
+            {sortedFiles.map((f) => {
+              const badge = getFileBadgeIcon(f.extension, f.type);
+              return (
+                <article
+                  key={f.id}
+                  className="mob-file-grid-card"
+                  onClick={() => setViewerFile(f)}
+                >
+                  <div className="mob-file-card-top">
+                    <span className="mob-file-ext-badge" style={{ backgroundColor: badge.color }}>
+                      {badge.label}
+                    </span>
+                    <span className="mob-file-folder-pill">{f.category}</span>
+                  </div>
+
+                  <div className="mob-file-card-main">
+                    <h4 className="mob-file-name">{f.name}</h4>
+                    <span className="mob-file-type-label">{badge.typeName}</span>
+                  </div>
+
+                  <div className="mob-file-card-foot">
+                    <span className="mob-file-size">{f.size}</span>
+                    <div className="mob-file-actions" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="mob-file-icon-btn"
+                        onClick={() => downloadFileItem(f)}
+                        aria-label={`Save or share ${f.name}`}
+                        title="Save / Share"
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="7 10 12 15 17 10" />
+                          <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        className="mob-file-icon-btn danger"
+                        onClick={() => confirmDeleteFile(f)}
+                        aria-label={`Delete ${f.name}`}
+                        title="Delete"
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="3 6 5 6 21 6" />
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mob-files-list">
+            {sortedFiles.map((f) => {
+              const badge = getFileBadgeIcon(f.extension, f.type);
+              return (
+                <article
+                  key={f.id}
+                  className="mob-file-list-row"
+                  onClick={() => setViewerFile(f)}
+                >
+                  <span className="mob-file-ext-badge lg" style={{ backgroundColor: badge.color }}>
+                    {badge.label}
+                  </span>
+
+                  <div className="mob-file-row-info">
+                    <h4 className="mob-file-name">{f.name}</h4>
+                    <div className="mob-file-row-meta">
+                      <span className="mob-file-type-text">{badge.typeName}</span>
+                      <span>·</span>
+                      <span>{f.size}</span>
+                      <span>·</span>
+                      <span className="mob-file-folder-inline">{f.category}</span>
+                    </div>
+                  </div>
+
+                  <div className="mob-file-actions" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      className="mob-file-icon-btn"
+                      onClick={() => downloadFileItem(f)}
+                      aria-label={`Save or share ${f.name}`}
+                      title="Save / Share"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      className="mob-file-icon-btn danger"
+                      onClick={() => confirmDeleteFile(f)}
+                      aria-label={`Delete ${f.name}`}
+                      title="Delete"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                      </svg>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Create New Folder Modal */}
+        {isCreatingCategory && (
+          <div
+            className="modal-overlay obs-modal-overlay"
+            onClick={() => setIsCreatingCategory(false)}
+          >
+            <div className="modal-card obs-new-note-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="obs-modal-head">
+                <div>
+                  <p className="eyebrow">DOCUMENT FOLDERS</p>
+                  <h3>Create New Folder</h3>
+                </div>
+                <button
+                  type="button"
+                  className="obs-modal-close"
+                  onClick={() => setIsCreatingCategory(false)}
+                  aria-label="Close modal"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form
+                className="obs-new-note-form"
+                onSubmit={(e) => {
+                  handleAddCategory(e);
+                }}
+              >
+                <label className="obs-field-label">
+                  Folder Name
+                  <input
+                    type="text"
+                    className="obs-modal-input"
+                    placeholder="e.g. Contracts, Invoices, Studies..."
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                  />
+                </label>
+
+                <div className="obs-modal-actions">
+                  <button
+                    type="button"
+                    className="quiet-button obs-modal-btn-cancel"
+                    onClick={() => setIsCreatingCategory(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="primary-button obs-modal-btn-submit">
+                    Create Folder
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Upload File Modal (Mobile Offline Device Storage) */}
+        {showUploadModal && (
+          <div
+            className="modal-overlay obs-modal-overlay"
+            onClick={() => setShowUploadModal(false)}
+          >
+            <div className="modal-card obs-new-note-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="obs-modal-head">
+                <div>
+                  <p className="eyebrow">OFFLINE DEVICE STORAGE</p>
+                  <h3>Add Document</h3>
+                </div>
+                <button
+                  type="button"
+                  className="obs-modal-close"
+                  onClick={() => setShowUploadModal(false)}
+                  aria-label="Close modal"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="obs-new-note-form">
+                <div className="obs-field-label">
+                  Select Folder
+                  {categories.length === 0 ? (
+                    <p className="mob-no-folder-hint">
+                      No folders yet. Create a folder first to save your document inside.
+                    </p>
+                  ) : (
+                    <div className="obs-vault-picker-chips">
+                      {categories.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          className={`obs-picker-chip ${selectedCategory === cat ? 'active' : ''}`}
+                          onClick={() => setSelectedCategory(cat)}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="obs-picker-chip obs-picker-chip-new"
+                        onClick={() => {
+                          setShowInlineFolderInput((prev) => !prev);
+                          setInlineFolderName('');
+                        }}
+                      >
+                        {showInlineFolderInput ? '✕ Close' : '+ New Folder'}
+                      </button>
+                    </div>
+                  )}
+
+                  {(categories.length === 0 || showInlineFolderInput) && (
+                    <div className="obs-inline-vault-creator">
+                      <input
+                        type="text"
+                        className="obs-modal-input"
+                        value={inlineFolderName}
+                        onChange={(e) => setInlineFolderName(e.target.value)}
+                        placeholder="e.g. Contracts, Work, Invoices..."
+                      />
+                      <button
+                        type="button"
+                        className="primary-button obs-inline-vault-add-btn"
+                        onClick={handleAddInlineFolder}
+                      >
+                        Create
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className={`mob-upload-dropzone ${!selectedCategory ? 'disabled' : ''}`}
+                  onClick={handleMobilePickAttempt}
+                >
+                  <input
+                    type="file"
+                    multiple
+                    accept="*/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.md,.json,.png,.jpg,.jpeg,.webp,.zip"
+                    ref={dropzoneInputRef}
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files.length > 0) {
+                        processUploadedFiles(e.target.files);
+                      }
+                      e.currentTarget.value = '';
+                    }}
+                  />
+                  <div className="mob-upload-icon">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                  </div>
+                  <strong>
+                    {selectedCategory
+                      ? `Tap to Pick Files into "${selectedCategory}"`
+                      : 'Create & Select a Folder Above First'}
+                  </strong>
+                  <span>PDF, Excel (.xlsx/.xls/.csv), Word (.docx/.doc), PowerPoint (.pptx/.ppt), Text, Images</span>
+                </div>
+
+                <p className="mob-offline-storage-note">
+                  Files are stored directly inside this device&apos;s local database with zero server upload.
+                </p>
+              </div>
+
+              <div className="obs-modal-actions">
+                <button
+                  type="button"
+                  className="quiet-button obs-modal-btn-cancel"
+                  onClick={() => setShowUploadModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="primary-button obs-modal-btn-submit"
+                  onClick={handleMobilePickAttempt}
+                >
+                  Browse Device
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Interactive Document Viewer */}
+        {viewerFile && (
+          <DocumentStudioModal
+            file={viewerFile}
+            isMobile={true}
+            categories={categories}
+            onChangeCategory={(cat) => {
+              const updated = { ...viewerFile, category: cat };
+              if (onUpdateFile) onUpdateFile(updated);
+              setViewerFile(updated);
+            }}
+            onClose={() => setViewerFile(null)}
+            onUpdateFile={(updated) => {
+              if (onUpdateFile) onUpdateFile(updated);
+              setViewerFile(updated);
+            }}
+            onDownload={() => downloadFileItem(viewerFile)}
+          />
+        )}
+      </section>
+    );
+  }
+
+  // =========================================================================
+  // DESKTOP PC FILES UI (UNCHANGED)
+  // =========================================================================
   return (
     <section className="page files-page">
       {/* Category Navigation Bar */}
@@ -322,7 +1015,9 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
         </div>
 
         <div className="files-summary-badge">
-          <span>Total Storage: <strong>{totalStorageFormatted}</strong> ({files.length} items)</span>
+          <span>
+            Total Storage: <strong>{totalStorageFormatted}</strong> ({files.length} items)
+          </span>
         </div>
 
         <button className="primary-button" onClick={() => setShowUploadModal(true)}>
@@ -335,7 +1030,9 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
         {sortedFiles.length === 0 ? (
           <div className="empty-files-box">
             <p className="empty-title">No files found</p>
-            <p className="empty-text">Upload a document, PDF, screenshot, or code snippet to begin organizing your files.</p>
+            <p className="empty-text">
+              Upload a document, PDF, Excel sheet, Word doc, PowerPoint deck, or text file to begin organizing your files.
+            </p>
             <button className="primary-button sm-btn" onClick={() => setShowUploadModal(true)}>
               + Upload File
             </button>
@@ -350,9 +1047,6 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
                     <span className="file-badge" style={{ backgroundColor: badge.color }}>
                       {badge.label}
                     </span>
-                    <span className="file-badge" style={{ backgroundColor: badge.color }}>
-                      {badge.label}
-                    </span>
                     <CustomSelect
                       value={f.category}
                       options={categories}
@@ -364,17 +1058,17 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
                   <div className="file-card-body" onClick={() => setViewerFile(f)}>
                     <div className="file-icon-large">
                       <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
-                        <polyline points="14 2 14 8 20 8"/>
-                        <line x1="16" y1="13" x2="8" y2="13"/>
-                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="16" y1="13" x2="8" y2="13" />
+                        <line x1="16" y1="17" x2="8" y2="17" />
                       </svg>
                     </div>
                     <strong className="file-card-title" title={f.name}>
                       {f.name}
                     </strong>
                     <span className="file-card-meta">
-                      {f.size} · {f.uploadedAt}
+                      {badge.typeName} · {f.size} · {f.uploadedAt}
                     </span>
                   </div>
 
@@ -427,8 +1121,12 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
                       {badge.label}
                     </span>
                     <div className="list-file-info">
-                      <strong className="list-file-name" title={f.name}>{f.name}</strong>
-                      <span className="list-file-sub">{f.size} · {f.uploadedAt}</span>
+                      <strong className="list-file-name" title={f.name}>
+                        {f.name}
+                      </strong>
+                      <span className="list-file-sub">
+                        {badge.typeName} · {f.size} · {f.uploadedAt}
+                      </span>
                     </div>
                   </div>
                   <div className="list-category-col">
@@ -459,20 +1157,7 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
                     <button
                       type="button"
                       className="quiet-button danger-sm sm-btn"
-                      onClick={() => {
-                        if (onShowDialog) {
-                          onShowDialog({
-                            title: 'Delete File Record',
-                            message: `Are you sure you want to delete file "${f.name}"? This action cannot be undone.`,
-                            type: 'danger',
-                            confirmLabel: 'Delete File',
-                            cancelLabel: 'Cancel',
-                            onConfirm: () => onDeleteFile(f.id)
-                          });
-                        } else {
-                          onDeleteFile(f.id);
-                        }
-                      }}
+                      onClick={() => confirmDeleteFile(f)}
                     >
                       Delete
                     </button>
@@ -522,10 +1207,10 @@ export function FilesPage({ files, onAddFile, onUpdateFile, onDeleteFile, onShow
               />
               <div className="dropzone-icon">📁</div>
               <p className="dropzone-text">
-                <strong>Click to browse</strong> or drag & drop files here
+                <strong>Click to browse</strong> or drag &amp; drop files here
               </p>
               <small className="dropzone-sub">
-                Supports PDFs, Images, Markdown, Code, Zip, Documents (Auto-extracts metadata & size)
+                Supports PDFs, Excel, Word, PowerPoint, Text, Images, Code, Zip (Stored locally on device)
               </small>
             </div>
 
@@ -637,7 +1322,7 @@ function SpreadsheetViewer({ file }: { file: FileItem }) {
     return (
       <div className="sheet-status-box error">
         <p>{errorMsg || 'No spreadsheet rows available.'}</p>
-        <span className="sub-text">Download file to view in Microsoft Excel or Google Sheets.</span>
+        <span className="sub-text">Save or open with a spreadsheet app on your device.</span>
       </div>
     );
   }
@@ -665,7 +1350,8 @@ function SpreadsheetViewer({ file }: { file: FileItem }) {
         <div className="sheet-info-group">
           <span className="sheet-badge">EXCEL / SPREADSHEET</span>
           <span className="sheet-meta">
-            Sheet: <strong>{currentSheet.name}</strong> · Rows: <strong>{allRows.length}</strong> · Cols: <strong>{maxCols}</strong>
+            Sheet: <strong>{currentSheet.name}</strong> · Rows: <strong>{allRows.length}</strong> · Cols:{' '}
+            <strong>{maxCols}</strong>
           </span>
         </div>
         <div className="sheet-search-box">
@@ -827,17 +1513,13 @@ function DocxViewer({ file, onDownload }: { file: FileItem; onDownload: () => vo
     };
   }, [file.dataUrl, file.textContent]);
 
-  const wordCount = extractedText ? extractedText.trim().split(/\s+/).length : 0;
-  const charCount = extractedText ? extractedText.length : 0;
   const extUpper = file.extension?.toUpperCase() || (isSlideDeck ? 'PPTX' : 'DOCX');
 
-  // Split text into paragraphs for Word document sheets
   const paragraphs = useMemo(() => {
     if (!extractedText || isSlideDeck) return [];
     return extractedText.split('\n\n').filter((p) => p.trim().length > 0);
   }, [extractedText, isSlideDeck]);
 
-  // Group paragraphs into realistic multi-page document sheets
   const docPages = useMemo(() => {
     if (isSlideDeck || paragraphs.length === 0) return [];
     const pages: string[][] = [];
@@ -859,17 +1541,14 @@ function DocxViewer({ file, onDownload }: { file: FileItem; onDownload: () => vo
     return pages;
   }, [paragraphs, isSlideDeck]);
 
-  // Interactive PPTX slide index state
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
 
-  // Parse PPTX blocks into structured slide cards
   const parsedSlides = useMemo(() => {
     if (!extractedText || !isSlideDeck) return [];
     return extractedText.split('\n\n').map((block, idx) => {
       const lines = block.split('\n');
       const headerLine = lines[0] || `SLIDE ${idx + 1}`;
       const bodyText = lines.slice(1).join(' ');
-      // Try to split body into title & bullet points
       const sentences = bodyText.split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 0);
       const slideTitle = sentences[0] || `Slide Title ${idx + 1}`;
       const slidePoints = sentences.length > 1 ? sentences.slice(1) : [bodyText];
@@ -894,13 +1573,10 @@ function DocxViewer({ file, onDownload }: { file: FileItem; onDownload: () => vo
 
   return (
     <div className="docx-viewer-container">
-      {/* Main Viewport containing paper sheets / slide deck studio */}
       <div className="docx-content-viewport">
         {extractedText ? (
           isSlideDeck && parsedSlides.length > 0 ? (
-            /* Widescreen PowerPoint Slide Deck Studio */
             <div className="pptx-studio-container">
-              {/* Slide Navigation Controller */}
               <div className="pptx-nav-controller">
                 <button
                   type="button"
@@ -908,11 +1584,13 @@ function DocxViewer({ file, onDownload }: { file: FileItem; onDownload: () => vo
                   disabled={activeSlideIdx === 0}
                   onClick={() => setActiveSlideIdx((prev) => Math.max(0, prev - 1))}
                 >
-                  ◄ Previous Slide
+                  ◄ Prev
                 </button>
 
                 <div className="pptx-counter-badge">
-                  <span>Slide <strong>{activeSlideIdx + 1}</strong> of <strong>{parsedSlides.length}</strong></span>
+                  <span>
+                    Slide <strong>{activeSlideIdx + 1}</strong> / <strong>{parsedSlides.length}</strong>
+                  </span>
                 </div>
 
                 <button
@@ -921,11 +1599,10 @@ function DocxViewer({ file, onDownload }: { file: FileItem; onDownload: () => vo
                   disabled={activeSlideIdx === parsedSlides.length - 1}
                   onClick={() => setActiveSlideIdx((prev) => Math.min(parsedSlides.length - 1, prev + 1))}
                 >
-                  Next Slide ►
+                  Next ►
                 </button>
               </div>
 
-              {/* 16:9 Presentation Canvas Frame */}
               <div className="pptx-widescreen-frame">
                 <div className="pptx-slide-canvas">
                   <div className="pptx-canvas-header">
@@ -944,12 +1621,13 @@ function DocxViewer({ file, onDownload }: { file: FileItem; onDownload: () => vo
 
                   <div className="pptx-canvas-footer">
                     <span>Daymark Presentation Studio</span>
-                    <span>{activeSlideIdx + 1} / {parsedSlides.length}</span>
+                    <span>
+                      {activeSlideIdx + 1} / {parsedSlides.length}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              {/* Slide Thumbnails Selector Row */}
               <div className="pptx-thumbnails-bar">
                 {parsedSlides.map((s, idx) => (
                   <button
@@ -959,19 +1637,20 @@ function DocxViewer({ file, onDownload }: { file: FileItem; onDownload: () => vo
                     onClick={() => setActiveSlideIdx(idx)}
                   >
                     <span className="thumb-num">SLIDE {idx + 1}</span>
-                    <span className="thumb-title">{s.title.substring(0, 30)}...</span>
+                    <span className="thumb-title">{s.title.substring(0, 28)}...</span>
                   </button>
                 ))}
               </div>
             </div>
           ) : (
-            /* Microsoft Word Document Multi-Page Sheet View */
             <div className="docx-pages-wrapper">
               {docPages.map((pageParagraphs, pIdx) => (
                 <div key={pIdx} className="docx-page-sheet">
                   <div className="docx-page-header">
                     <span className="docx-page-doc-title">{file.name}</span>
-                    <span className="docx-page-meta">Page {pIdx + 1} of {docPages.length}</span>
+                    <span className="docx-page-meta">
+                      Page {pIdx + 1} of {docPages.length}
+                    </span>
                   </div>
                   <div className="docx-page-content">
                     {pageParagraphs.map((para, idx) => (
@@ -990,10 +1669,10 @@ function DocxViewer({ file, onDownload }: { file: FileItem; onDownload: () => vo
           <div className="docx-fallback-card">
             <h4>Microsoft Office Document ({extUpper})</h4>
             <p>
-              This file ({file.name}) is ready for viewing and download.
+              Legacy binary {extUpper} preview requires an external viewer on mobile. Save or open {file.name} with your device&apos;s document app.
             </p>
             <button type="button" className="primary-button" onClick={onDownload}>
-              📥 Download {file.name} ({file.size})
+              Save / Open {file.name} ({file.size})
             </button>
           </div>
         )}
@@ -1005,12 +1684,22 @@ function DocxViewer({ file, onDownload }: { file: FileItem; onDownload: () => vo
 /* Full Screen Document Studio Modal */
 interface DocumentStudioModalProps {
   file: FileItem;
+  isMobile?: boolean;
+  categories?: string[];
+  onChangeCategory?: (cat: string) => void;
   onClose: () => void;
   onUpdateFile: (file: FileItem) => void;
   onDownload: () => void;
 }
 
-function DocumentStudioModal({ file, onClose, onDownload }: DocumentStudioModalProps) {
+function DocumentStudioModal({
+  file,
+  isMobile = false,
+  categories,
+  onChangeCategory,
+  onClose,
+  onDownload
+}: DocumentStudioModalProps) {
   const isPdf =
     file.extension?.toLowerCase() === 'pdf' ||
     file.name.toLowerCase().endsWith('.pdf') ||
@@ -1037,7 +1726,8 @@ function DocumentStudioModal({ file, onClose, onDownload }: DocumentStudioModalP
     ['docx', 'doc', 'pptx', 'ppt', 'rtf'].includes(file.extension?.toLowerCase() || '') ||
     (file.type || '').includes('wordprocessingml') ||
     (file.type || '').includes('msword') ||
-    (file.type || '').includes('presentationml');
+    (file.type || '').includes('presentationml') ||
+    (file.type || '').includes('powerpoint');
 
   const isTextOrCode =
     !isSpreadsheet &&
@@ -1048,9 +1738,9 @@ function DocumentStudioModal({ file, onClose, onDownload }: DocumentStudioModalP
       ) ||
       (file.type || '').startsWith('text/'));
 
-  // Convert Base64 PDF DataURL to Blob URL so WebView renders PDF pages reliably
+  // Convert Base64 PDF DataURL to Blob URL for Desktop WebView inline PDF rendering
   const pdfBlobUrl = useMemo(() => {
-    if (!file.dataUrl || !isPdf) return null;
+    if (!file.dataUrl || !isPdf || isMobile) return null;
     if (file.dataUrl.startsWith('blob:')) return file.dataUrl;
     if (file.dataUrl.startsWith('data:')) {
       try {
@@ -1071,7 +1761,7 @@ function DocumentStudioModal({ file, onClose, onDownload }: DocumentStudioModalP
       }
     }
     return file.dataUrl;
-  }, [file.dataUrl, isPdf]);
+  }, [file.dataUrl, isPdf, isMobile]);
 
   useEffect(() => {
     return () => {
@@ -1087,12 +1777,16 @@ function DocumentStudioModal({ file, onClose, onDownload }: DocumentStudioModalP
         {/* Studio Header Bar */}
         <div className="studio-header">
           <div className="studio-title-group">
-            <span className="eyebrow">DOCUMENT WORKSPACE STUDIO</span>
-            <h2 className="studio-filename" title={file.name}>{file.name}</h2>
+            <span className="eyebrow">DOCUMENT VIEWER</span>
+            <h2 className="studio-filename" title={file.name}>
+              {file.name}
+            </h2>
             <div className="studio-meta-pills">
               <span className="meta-pill">{file.size}</span>
-              <span className="meta-pill">Category: <strong>{file.category}</strong></span>
-              <span className="meta-pill">Uploaded: {file.uploadedAt}</span>
+              <span className="meta-pill">
+                Folder: <strong>{file.category}</strong>
+              </span>
+              <span className="meta-pill">{file.uploadedAt}</span>
             </div>
           </div>
 
@@ -1110,33 +1804,60 @@ function DocumentStudioModal({ file, onClose, onDownload }: DocumentStudioModalP
         {/* Studio Sub-Header Action Toolbar */}
         <div className="studio-sub-toolbar">
           <div className="studio-tool-left">
-            <button type="button" className="primary-button sm-btn" onClick={onDownload}>
-              📥 Download File
+            <button type="button" className="primary-button sm-btn mob-studio-save-btn" onClick={onDownload}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>{isMobile ? 'Save / Open' : 'Download File'}</span>
             </button>
+
+            {isMobile && categories && onChangeCategory && (
+              <CustomSelect
+                value={file.category}
+                options={categories}
+                onChange={onChangeCategory}
+                className="mob-studio-cat-select"
+              />
+            )}
           </div>
           <div className="studio-tool-right">
             <span className="format-badge-label">{file.extension?.toUpperCase() || 'FILE'}</span>
           </div>
         </div>
 
-        {/* Studio Body Content (Full Width) */}
+        {/* Studio Body Content */}
         <div className="studio-body full-width-body">
           {isPdf ? (
-            <div className="pdf-viewport-full">
-              <iframe
-                src={pdfBlobUrl || file.dataUrl}
-                className="pdf-document-frame"
-                title={file.name}
-              />
-              {!pdfBlobUrl && !file.dataUrl && (
-                <div className="pdf-fallback-box">
-                  <p>PDF Document ({file.name}) is ready for download.</p>
-                  <button type="button" className="primary-button" onClick={onDownload}>
-                    📥 Download PDF
-                  </button>
-                </div>
-              )}
-            </div>
+            isMobile ? (
+              <div className="mob-pdf-card">
+                <div className="mob-pdf-badge">PDF</div>
+                <h3>{file.name}</h3>
+                <p>
+                  {file.size} · Stored offline on device. Tap below to open this PDF in your phone&apos;s PDF reader or save a copy to Documents/Daymark.
+                </p>
+                <button type="button" className="primary-button" onClick={onDownload}>
+                  Open / Save PDF
+                </button>
+              </div>
+            ) : (
+              <div className="pdf-viewport-full">
+                <iframe
+                  src={pdfBlobUrl || file.dataUrl}
+                  className="pdf-document-frame"
+                  title={file.name}
+                />
+                {!pdfBlobUrl && !file.dataUrl && (
+                  <div className="pdf-fallback-box">
+                    <p>PDF Document ({file.name}) is ready for download.</p>
+                    <button type="button" className="primary-button" onClick={onDownload}>
+                      Download PDF
+                    </button>
+                  </div>
+                )}
+              </div>
+            )
           ) : isSpreadsheet ? (
             <SpreadsheetViewer file={file} />
           ) : isDocxOrPpt ? (
@@ -1148,8 +1869,12 @@ function DocumentStudioModal({ file, onClose, onDownload }: DocumentStudioModalP
           ) : isTextOrCode ? (
             <div className="text-viewer-container">
               <div className="text-viewer-toolbar">
-                <span>Format: <strong>{file.extension?.toUpperCase() || 'TEXT'}</strong></span>
-                <span>Lines: <strong>{(file.textContent || '').split('\n').length}</strong></span>
+                <span>
+                  Format: <strong>{file.extension?.toUpperCase() || 'TEXT'}</strong>
+                </span>
+                <span>
+                  Lines: <strong>{(file.textContent || '').split('\n').length}</strong>
+                </span>
                 <button
                   type="button"
                   className="quiet-button sm-btn"
@@ -1157,7 +1882,9 @@ function DocumentStudioModal({ file, onClose, onDownload }: DocumentStudioModalP
                     navigator.clipboard.writeText(file.textContent || '');
                     const btn = e.currentTarget;
                     btn.textContent = 'Copied ✓';
-                    setTimeout(() => { btn.textContent = 'Copy Text'; }, 2000);
+                    setTimeout(() => {
+                      btn.textContent = 'Copy Text';
+                    }, 2000);
                   }}
                 >
                   Copy Text
@@ -1169,11 +1896,13 @@ function DocumentStudioModal({ file, onClose, onDownload }: DocumentStudioModalP
             </div>
           ) : (
             <div className="generic-viewer-box">
-              <span className="eyebrow">ATTACHMENT FILE RECORD</span>
+              <span className="eyebrow">OFFLINE FILE RECORD</span>
               <h3>{file.name}</h3>
-              <p>Type: {file.type || 'Binary Package'} · Size: {file.size}</p>
+              <p>
+                Type: {file.type || 'Binary Document'} · Size: {file.size}
+              </p>
               <button type="button" className="primary-button" onClick={onDownload}>
-                📥 Download {file.name} ({file.size})
+                Save / Open {file.name} ({file.size})
               </button>
             </div>
           )}

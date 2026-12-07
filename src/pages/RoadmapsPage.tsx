@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { RoadmapMap } from '../types';
 import { RoadmapCanvas } from '../components/RoadmapCanvas';
 import { DialogOptions } from '../components/AppDialogModal';
@@ -7,9 +8,10 @@ interface RoadmapsPageProps {
   activeMapId: string;
   onSelectMap: (id: string) => void;
   onUpdateMap: (updated: Partial<RoadmapMap>) => void;
-  onCreateMap: () => void;
+  onCreateMap: (title?: string, description?: string) => void;
   onDeleteMap: (id: string) => void;
   onShowDialog?: (opts: Omit<DialogOptions, 'isOpen'>) => void;
+  isMobile?: boolean;
 }
 
 export function RoadmapsPage({
@@ -19,15 +21,30 @@ export function RoadmapsPage({
   onUpdateMap,
   onCreateMap,
   onDeleteMap,
-  onShowDialog
+  onShowDialog,
+  isMobile = false
 }: RoadmapsPageProps) {
   const currentMap = roadmaps.find((m) => m.id === activeMapId) || roadmaps[0];
+  const onCreateMapRef = useRef(onCreateMap);
+  onCreateMapRef.current = onCreateMap;
+
+  useEffect(() => {
+    if (!isMobile || currentMap) return;
+    const handleFabAdd = (e: Event) => {
+      const detail = (e as CustomEvent<{ page?: string }>).detail;
+      if (detail?.page === 'Roadmaps') {
+        onCreateMapRef.current();
+      }
+    };
+    window.addEventListener('daymark:mobile-fab-add', handleFabAdd);
+    return () => window.removeEventListener('daymark:mobile-fab-add', handleFabAdd);
+  }, [isMobile, currentMap]);
 
   if (!currentMap) {
     return (
-      <section className="page">
+      <section className={`page ${isMobile ? 'roadmaps-page roadmaps-page--mobile' : ''}`}>
         <p>No roadmaps created yet.</p>
-        <button className="primary-button" onClick={onCreateMap}>
+        <button className="primary-button" onClick={() => onCreateMap()}>
           Create First Roadmap
         </button>
       </section>
@@ -35,7 +52,7 @@ export function RoadmapsPage({
   }
 
   return (
-    <section className="page roadmaps-page">
+    <section className={`page roadmaps-page ${isMobile ? 'roadmaps-page--mobile' : ''}`}>
       <RoadmapCanvas
         map={currentMap}
         maps={roadmaps}
@@ -44,6 +61,7 @@ export function RoadmapsPage({
         onCreateMap={onCreateMap}
         onDeleteMap={onDeleteMap}
         onShowDialog={onShowDialog}
+        isMobile={isMobile}
       />
     </section>
   );

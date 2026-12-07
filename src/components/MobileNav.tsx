@@ -75,26 +75,42 @@ export function MobileNav({ activePage, onSelectPage, taskCount }: MobileNavProp
     }
   ];
 
+  const activeIndex = navItems.findIndex(
+    (item) => item.id.toLowerCase() === activePage.toLowerCase()
+  );
+
   return (
-    <nav className="mobile-bottom-nav">
-      {navItems.map((item) => {
-        const isActive = activePage.toLowerCase() === item.id.toLowerCase();
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className={`mobile-nav-btn ${isActive ? 'active' : ''}`}
-            onClick={() => onSelectPage(item.id)}
-            aria-label={item.label}
-          >
-            <div className="mobile-icon-wrapper">
-              {item.icon}
-              {item.badge !== undefined && <span className="mobile-nav-badge">{item.badge}</span>}
-            </div>
-            <span className="mobile-nav-label">{item.label}</span>
-          </button>
-        );
-      })}
+    <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
+      <div className="mobile-nav-capsule">
+        <div className="mobile-nav-track">
+          <span
+            className={`mobile-nav-slider ${activeIndex === -1 ? 'hidden' : ''}`}
+            style={{
+              width: `${100 / navItems.length}%`,
+              transform: `translateX(${Math.max(0, activeIndex) * 100}%)`
+            }}
+            aria-hidden="true"
+          />
+          {navItems.map((item) => {
+            const isActive = activePage.toLowerCase() === item.id.toLowerCase();
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`mobile-nav-btn ${isActive ? 'active' : ''}`}
+                onClick={() => onSelectPage(item.id)}
+                aria-label={item.label}
+                title={item.label}
+              >
+                <div className="mobile-icon-wrapper">
+                  {item.icon}
+                  {item.badge !== undefined && <span className="mobile-nav-badge">{item.badge}</span>}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </nav>
   );
 }
