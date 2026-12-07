@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { downloadFileWithLocationPicker } from '../utils/storage';
+import { platformDownloadFile } from '../platform/downloadBridge';
 
 export interface ExportModalOptions {
   isOpen: boolean;
@@ -20,6 +20,7 @@ export function AppExportModal({
 }: ExportModalOptions) {
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -45,8 +46,18 @@ export function AppExportModal({
   const handleTriggerDownload = async (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
     setSaving(true);
-    await downloadFileWithLocationPicker(filename, content, mimeType);
+    setStatusMessage(null);
+    const result = await platformDownloadFile(filename, content, mimeType);
     setSaving(false);
+    if (result.success) {
+      setStatusMessage(
+        result.method === 'capacitor-documents' || result.method === 'capacitor-share'
+          ? `Saved/Exported: ${filename}`
+          : `Downloaded: ${filename}`
+      );
+    } else if (result.method !== 'canceled') {
+      setStatusMessage(`Export failed: ${result.error || 'Could not save file'}`);
+    }
   };
 
   return (
@@ -70,6 +81,12 @@ export function AppExportModal({
           <p className="export-modal-hint">
             Below is your generated output data. Tap <strong>Copy to Clipboard</strong> to paste into your notes/messages, or tap <strong>Save / Download File</strong> to pick a save location on your device.
           </p>
+
+          {statusMessage && (
+            <p className="export-modal-hint" style={{ color: 'var(--accent)', fontWeight: 600 }}>
+              {statusMessage}
+            </p>
+          )}
 
           <textarea
             className="export-preview-textarea"

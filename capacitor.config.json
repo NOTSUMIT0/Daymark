@@ -5,9 +5,8 @@
   "bundledWebRuntime": false,
   "plugins": {
     "LocalNotifications": {
-      "smallIcon": "ic_stat_icon_config_sample",
-      "iconColor": "#DC8064",
-      "sound": "chime.wav"
+      "smallIcon": "ic_stat_daymark",
+      "iconColor": "#DC8064"
     }
   },
   "server": {

@@ -9,12 +9,17 @@
     "preview": "vite preview",
     "tauri:build": "npx -y @tauri-apps/cli build",
     "cap:sync": "npx cap sync",
-    "cap:android": "npx cap open android"
+    "cap:android": "npx cap open android",
+    "cap:live:emu": "node scripts/cap-mode.mjs emu",
+    "cap:live:usb": "node scripts/cap-mode.mjs usb",
+    "cap:prod": "node scripts/cap-mode.mjs prod"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
     "@capacitor/core": "^8.5.1",
+    "@capacitor/filesystem": "^8.1.6",
     "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/share": "^8.0.3",
     "@vitejs/plugin-react": "latest",
     "jszip": "^3.10.1",
     "react": "latest",

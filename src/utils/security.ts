@@ -1,5 +1,6 @@
 // Security & Data Integrity Validation (Phase 2 Baseline)
 import { StorageDataPayload } from './indexedDB';
+import { generateId } from './id';
 
 /**
  * Compute SHA-256 checksum for JSON backup data payloads
@@ -98,7 +99,7 @@ export function logSecurityEvent(action: string, details: string, severity: 'inf
   try {
     const logs = getSecurityAuditLogs();
     const entry: AuditLogEntry = {
-      id: crypto.randomUUID(),
+      id: generateId(),
       timestamp: new Date().toISOString(),
       action,
       details,

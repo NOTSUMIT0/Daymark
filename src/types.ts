@@ -1,9 +1,19 @@
 export type NodeStatus = 'pending' | 'progress' | 'complete';
 
+export type PortPosition =
+  | 'left'
+  | 'right'
+  | 'top'
+  | 'bottom'
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-right';
+
 export interface NodeLink {
   targetId: string;
-  sourceSide?: 'left' | 'right';
-  targetSide?: 'left' | 'right';
+  sourceSide?: PortPosition;
+  targetSide?: PortPosition;
 }
 
 export interface RoadmapNode {

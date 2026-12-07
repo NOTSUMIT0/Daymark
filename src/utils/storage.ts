@@ -1,4 +1,5 @@
 import { RoadmapMap, Task, Note, FileItem } from '../types';
+import { platformDownloadFile } from '../platform/downloadBridge';
 
 export const INITIAL_ROADMAPS: RoadmapMap[] = [
   {
@@ -301,143 +302,24 @@ export function saveStoredNotes(notes: Note[]) {
 }
 
 /**
- * Robust cross-platform file download utility (Desktop, PWA, Mobile WebView)
+ * Robust cross-platform file download utility (Desktop, Tauri, Android Capacitor)
  */
 export function downloadFile(filename: string, content: string, mimeType: string) {
-  const cleanMime = mimeType || 'text/plain';
-
-  // Attempt 1: Standard Blob URL anchor
-  try {
-    const blob = new Blob([content], { type: cleanMime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 1000);
-    return;
-  } catch (e) {
-    console.warn('Blob URL download failed, trying Data URI fallback:', e);
-  }
-
-  // Attempt 2: Data URI anchor download for Android WebViews
-  try {
-    const encoded = encodeURIComponent(content);
-    const dataUrl = `data:${cleanMime};charset=utf-8,${encoded}`;
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = filename;
-    a.target = '_blank';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => document.body.removeChild(a), 500);
-  } catch (err) {
-    console.error('All file export methods failed:', err);
-  }
+  void platformDownloadFile(filename, content, mimeType);
 }
 
 /**
- * Advanced file download with Native Web Share API (Android/iOS Mobile File Save Sheet)
- * & Native File System Access Picker API (Desktop Save As dialog) with multi-level fallback.
+ * Advanced cross-platform file export & save bridge.
+ * On Android: saves via @capacitor/filesystem and opens native Share / Save Sheet via @capacitor/share.
+ * On Desktop: uses Save Picker or Blob download.
  */
 export async function downloadFileWithLocationPicker(
   filename: string,
   contentOrDataUrl: string,
   mimeType: string
 ): Promise<boolean> {
-  const cleanMime = mimeType || 'application/octet-stream';
-  let blob: Blob;
-
-  try {
-    if (contentOrDataUrl && contentOrDataUrl.startsWith('data:')) {
-      const parts = contentOrDataUrl.split(';base64,');
-      const realMime = parts[0].replace('data:', '') || cleanMime;
-      const bstr = atob(parts[1] || '');
-      let n = bstr.length;
-      const u8arr = new Uint8Array(n);
-      while (n--) {
-        u8arr[n] = bstr.charCodeAt(n);
-      }
-      blob = new Blob([u8arr], { type: realMime });
-    } else {
-      blob = new Blob([contentOrDataUrl || ''], { type: cleanMime });
-    }
-  } catch (err) {
-    console.warn('Blob conversion warning, fallback to text:', err);
-    blob = new Blob([contentOrDataUrl || ''], { type: cleanMime });
-  }
-
-  // 1. Mobile Native File Save / Share Sheet (Android & iOS Native Mobile File Explorer)
-  if (typeof navigator !== 'undefined' && navigator.share && typeof File !== 'undefined') {
-    try {
-      const file = new File([blob], filename, { type: blob.type || cleanMime });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: filename,
-          text: `Daymark Attachment: ${filename}`
-        });
-        return true;
-      }
-    } catch (err: any) {
-      if (err.name === 'AbortError') {
-        // User closed mobile save/share dialog
-        return false;
-      }
-      console.warn('Mobile Web Share API failed, falling through to Blob URL:', err);
-    }
-  }
-
-  // 2. Desktop File System Access API (showSaveFilePicker dialog)
-  if (typeof window !== 'undefined' && 'showSaveFilePicker' in window) {
-    try {
-      const ext = filename.includes('.') ? filename.split('.').pop() || 'file' : 'file';
-      const handle = await (window as any).showSaveFilePicker({
-        suggestedName: filename,
-        types: [
-          {
-            description: 'Save File',
-            accept: {
-              [blob.type || cleanMime]: [`.${ext}`]
-            }
-          }
-        ]
-      });
-      const writable = await handle.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      return true;
-    } catch (err: any) {
-      if (err.name === 'AbortError') {
-        return false;
-      }
-      console.warn('showSaveFilePicker fallback:', err);
-    }
-  }
-
-  // 3. Fallback: Standard Blob URL anchor download
-  try {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 1000);
-    return true;
-  } catch (e) {
-    console.error('All download methods failed:', e);
-    return false;
-  }
+  const result = await platformDownloadFile(filename, contentOrDataUrl, mimeType);
+  return result.success;
 }
 
 /**
