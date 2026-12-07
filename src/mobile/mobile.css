@@ -203,10 +203,8 @@
   padding: 5px 6px !important;
   border-radius: 999px !important;
   border: 1px solid var(--line) !important;
-  background: color-mix(in srgb, var(--paper) 92%, transparent) !important;
-  backdrop-filter: blur(18px) !important;
-  -webkit-backdrop-filter: blur(18px) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22) !important;
+  background: var(--paper) !important;
+  box-shadow: none !important;
   display: flex !important;
   align-items: center !important;
 }
